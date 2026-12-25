@@ -1,0 +1,27 @@
+{
+  "name": "pi-gui",
+  "version": "0.1.0",
+  "description": "A minimal, restrained local web GUI for Pi coding agent built directly on pi --mode rpc with zero runtime dependencies.",
+  "type": "module",
+  "bin": {
+    "pi-gui": "./server.mjs"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "desktop:dev": "npx --yes @tauri-apps/cli@2 dev",
+    "desktop:build": "npx --yes @tauri-apps/cli@2 build --bundles app",
+    "check": "node --check server.mjs && node --check lib/pi-rpc.mjs && node --check public/i18n.js && node --check public/app.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "keywords": [
+    "pi",
+    "pi-coding-agent",
+    "gui",
+    "rpc",
+    "agent"
+  ]
+}

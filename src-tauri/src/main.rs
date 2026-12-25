@@ -1,0 +1,146 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod pi_rpc;
+
+use pi_rpc::{delete_pi_session, expand_tilde, list_pi_sessions, MetaInfo, PiRpcState, SessionSummary};
+use serde_json::Value;
+use std::collections::HashSet;
+use std::path::PathBuf;
+use tauri::{AppHandle, Manager, RunEvent, State};
+
+fn allowed_rpc_command(cmd_type: &str) -> bool {
+    let allowed: HashSet<&'static str> = [
+        "prompt",
+        "steer",
+        "follow_up",
+        "abort",
+        "clear_queue",
+        "new_session",
+        "get_state",
+        "get_messages",
+        "get_entries",
+        "get_tree",
+        "get_session_stats",
+        "set_model",
+        "cycle_model",
+        "get_available_models",
+        "set_thinking_level",
+        "cycle_thinking_level",
+        "get_available_thinking_levels",
+        "set_steering_mode",
+        "set_follow_up_mode",
+        "compact",
+        "set_auto_compaction",
+        "set_auto_retry",
+        "abort_retry",
+        "switch_session",
+        "fork",
+        "clone",
+        "get_fork_messages",
+        "get_last_assistant_text",
+        "set_session_name",
+        "get_commands",
+        "export_html",
+    ]
+    .into_iter()
+    .collect();
+    allowed.contains(cmd_type)
+}
+
+#[tauri::command]
+fn get_meta(state: State<'_, PiRpcState>) -> MetaInfo {
+    state.meta()
+}
+
+#[tauri::command]
+fn list_sessions() -> Vec<SessionSummary> {
+    list_pi_sessions(80)
+}
+
+#[tauri::command]
+fn delete_session(session_path: String) -> Result<(), String> {
+    delete_pi_session(&session_path)
+}
+
+#[tauri::command]
+async fn rpc_send(state: State<'_, PiRpcState>, payload: Value) -> Result<Value, String> {
+    let cmd_type = payload
+        .get("type")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "Missing RPC command type".to_string())?
+        .to_string();
+
+    if !allowed_rpc_command(&cmd_type) {
+        return Err(format!("Unsupported RPC command: {cmd_type}"));
+    }
+
+    let timeout_ms = if cmd_type == "compact" { 180_000 } else { 60_000 };
+    let bridge = state.inner().clone();
+    // Run blocking stdin/stdout wait off the async runtime.
+    let result = tauri::async_runtime::spawn_blocking(move || bridge.send_command(payload, timeout_ms))
+        .await
+        .map_err(|e| e.to_string())??;
+    Ok(result)
+}
+
+#[tauri::command]
+fn extension_ui_respond(state: State<'_, PiRpcState>, payload: Value) -> Result<(), String> {
+    if payload.get("type").and_then(Value::as_str) != Some("extension_ui_response") {
+        return Err("Invalid extension_ui_response".to_string());
+    }
+    state.send_raw(payload)
+}
+
+#[tauri::command]
+async fn restart_pi(
+    app: AppHandle,
+    state: State<'_, PiRpcState>,
+    cwd: Option<String>,
+) -> Result<String, String> {
+    let next_cwd = cwd.map(|s| expand_tilde(&s));
+    let bridge = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || bridge.start(app, next_cwd))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn default_cwd() -> PathBuf {
+    if let Ok(home) = std::env::var("HOME") {
+        let p = PathBuf::from(home);
+        if p.is_dir() {
+            return p;
+        }
+    }
+    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+}
+
+fn main() {
+    let state = PiRpcState::new(default_cwd());
+
+    let app = tauri::Builder::default()
+        .manage(state)
+        .setup(|app| {
+            let handle = app.handle().clone();
+            let st = app.state::<PiRpcState>();
+            if let Err(err) = st.start(handle, None) {
+                eprintln!("[pi-gui] initial pi spawn failed: {err}");
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            get_meta,
+            list_sessions,
+            delete_session,
+            rpc_send,
+            extension_ui_respond,
+            restart_pi
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while building pi desktop app");
+
+    app.run(|app_handle, event| {
+        if let RunEvent::Exit = event {
+            app_handle.state::<PiRpcState>().stop();
+        }
+    });
+}

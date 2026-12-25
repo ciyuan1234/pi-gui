@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>pi</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app-grid" class="app-grid">
+    <!-- Left Sidebar: Sessions + Commands -->
+    <aside id="left-sidebar" class="sidebar sidebar-left" aria-label="Threads">
+      <div class="sidebar-head">
+        <div class="brand-row">
+          <span class="brand">π</span>
+          <span class="sidebar-title" data-i18n="side.leftTitle">Threads</span>
+        </div>
+        <div class="sidebar-head-actions">
+          <button id="refresh-sessions-btn" class="ghost-btn svg-btn" title="Refresh" aria-label="Refresh">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
+          <button id="collapse-left-btn" class="ghost-btn svg-btn" data-i18n-title="side.collapseLeft" aria-label="Collapse left sidebar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-action">
+        <button id="new-session-btn" class="new-thread-btn">
+          <span>＋</span>
+          <span data-i18n="side.newThread">New thread</span>
+        </button>
+      </div>
+
+      <div class="sidebar-search">
+        <input id="sessions-search" class="side-input" type="search" data-i18n-placeholder="sessions.searchPlaceholder" placeholder="Filter sessions…" />
+        <div class="session-toolbar">
+          <div class="seg-group">
+            <button id="scope-all-btn" type="button" class="seg-btn active" data-i18n="sessions.filterAll">All</button>
+            <button id="scope-cwd-btn" type="button" class="seg-btn" data-i18n="sessions.filterCwd">Here</button>
+          </div>
+          <div class="seg-group">
+            <button id="group-time-btn" type="button" class="seg-btn active" data-i18n="sessions.groupTime">Time</button>
+            <button id="group-cwd-btn" type="button" class="seg-btn" data-i18n="sessions.groupCwd">Folder</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="sessions-list" class="sessions-list"></div>
+
+      <div id="left-cmds-fold" class="left-cmds-fold">
+        <button id="left-cmds-toggle" type="button" class="left-cmds-summary" aria-expanded="true">
+          <span class="left-cmds-title-row">
+            <svg class="left-cmds-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <span class="insp-heading" data-i18n="side.secCommands">Commands</span>
+          </span>
+          <span id="insp-cmd-count" class="insp-count mono">0</span>
+        </button>
+        <div id="insp-cmds-list" class="left-cmds-list">
+          <div class="insp-empty" data-i18n="side.noCommands">No commands discovered.</div>
+        </div>
+      </div>
+
+      <div class="sidebar-foot">
+        <button id="cwd-btn" class="cwd-foot-btn mono" data-i18n-title="nav.cwdTitle">
+          <span class="cwd-label" data-i18n="side.cwd">Workspace</span>
+          <span id="cwd-text" class="cwd-text">~</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Center Workbench: Header + Conversation + Codex-style Composer -->
+    <div class="main-pane">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="toggle-left-btn" class="ghost-btn svg-btn" data-i18n-title="nav.toggleLeftTitle" aria-label="Toggle left sidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+          </button>
+          <button id="session-title-btn" class="ghost-btn session-title-btn" data-i18n-title="nav.renameTitle">New session</button>
+        </div>
+        <div class="topbar-right">
+          <button id="lang-btn" class="ghost-btn mono" data-i18n="nav.langLabel" data-i18n-title="nav.langTitle">EN</button>
+          <button id="theme-btn" class="ghost-btn svg-btn" data-i18n-title="nav.themeTitle" aria-label="Toggle theme">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          </button>
+          <button id="toggle-right-btn" class="ghost-btn svg-btn" data-i18n-title="nav.toggleRightTitle" aria-label="Toggle right sidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main id="transcript" class="transcript">
+        <div id="messages" class="messages">
+          <div id="empty-state" class="empty-state">
+            <div class="empty-mark">π</div>
+            <p class="empty-text" data-i18n-html="empty.text">Minimal local GUI over <code>pi --mode rpc</code>.</p>
+            <p class="empty-hint" data-i18n="empty.hint">Enter to send · Shift+Enter newline · / commands · Esc to abort</p>
+          </div>
+        </div>
+      </main>
+
+      <div id="ext-ui-host" class="ext-ui-host" hidden></div>
+
+      <footer class="composer-wrap">
+        <div id="queue-bar" class="queue-bar" hidden></div>
+        <div id="notice-bar" class="notice-bar" hidden></div>
+        <div id="slash-menu" class="slash-menu" hidden></div>
+        <form id="composer" class="composer">
+          <div id="attachments" class="attachments" hidden></div>
+          <textarea
+            id="prompt-input"
+            class="prompt-input"
+            rows="1"
+            data-i18n-placeholder="composer.placeholder"
+            placeholder="Ask pi…"
+            spellcheck="false"
+          ></textarea>
+          <div class="composer-actions">
+            <div class="composer-controls-left">
+              <input id="file-input" type="file" accept="image/*" multiple hidden />
+              <button id="attach-btn" type="button" class="ghost-btn svg-btn" data-i18n-title="composer.attachTitle" aria-label="Attach image">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              </button>
+              <select id="model-select" class="composer-select" data-i18n-title="nav.modelTitle"></select>
+              <select id="thinking-select" class="composer-select composer-select-sm" data-i18n-title="nav.thinkingTitle"></select>
+            </div>
+            <div class="composer-controls-right">
+              <button id="abort-btn" type="button" class="ghost-btn danger" data-i18n="composer.stop" hidden>Stop</button>
+              <button id="send-btn" type="submit" class="send-btn" data-i18n="composer.send">Send</button>
+            </div>
+          </div>
+        </form>
+        <div class="statusbar mono">
+          <div class="status-left">
+            <span id="conn-dot" class="conn-dot" data-i18n-title="status.connTitle"></span>
+            <span id="run-status">idle</span>
+            <button id="restart-btn" type="button" class="inline-link-btn" data-i18n="status.restart" hidden>Restart</button>
+            <span id="ext-status"></span>
+          </div>
+          <div class="status-right">
+            <span id="stats-ctx">ctx —</span>
+            <span class="dot">·</span>
+            <span id="stats-tokens">0 tok</span>
+            <span class="dot">·</span>
+            <span id="stats-cost">$0.000</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Right Sidebar: Codex-style Toolbar (Tools + Usage + Actions) -->
+    <aside id="right-sidebar" class="sidebar sidebar-right" aria-label="Toolbar">
+      <div class="sidebar-head">
+        <span class="sidebar-title" data-i18n="side.rightTitle">Toolbar</span>
+        <button id="collapse-right-btn" class="ghost-btn svg-btn" data-i18n-title="side.collapseRight" aria-label="Collapse right sidebar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/><path d="m8 9 3 3-3 3"/></svg>
+        </button>
+      </div>
+
+      <div class="inspector-scroll">
+        <section class="insp-section">
+          <div class="insp-heading-row">
+            <span class="insp-heading" data-i18n="side.secTools">Tool Activity</span>
+            <span id="insp-tool-count" class="insp-count mono">0</span>
+          </div>
+          <div id="insp-tools-list" class="insp-list">
+            <div class="insp-empty" data-i18n="side.noTools">No tool calls yet.</div>
+          </div>
+        </section>
+
+        <section class="insp-section">
+          <div class="insp-heading" data-i18n="side.secUsage">Context & Usage</div>
+          <div class="ctx-bar-wrap">
+            <div id="insp-ctx-bar" class="ctx-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="kv-grid mono">
+            <div class="kv-row"><span data-i18n="side.tokInput">Input</span><span id="insp-tok-in" class="kv-val">0</span></div>
+            <div class="kv-row"><span data-i18n="side.tokOutput">Output</span><span id="insp-tok-out" class="kv-val">0</span></div>
+            <div class="kv-row"><span data-i18n="side.tokCache">Cache read</span><span id="insp-tok-cache" class="kv-val">0</span></div>
+            <div class="kv-row"><span data-i18n="side.tokCost">Cost</span><span id="insp-tok-cost" class="kv-val">$0.000</span></div>
+            <div class="kv-row"><span data-i18n="side.sessionId">Session</span><span id="insp-session-id" class="kv-val">—</span></div>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Working directory modal -->
+  <div id="cwd-modal" class="drawer-backdrop" hidden>
+    <form id="cwd-form" class="modal" role="dialog" aria-label="Working directory">
+      <div class="sidebar-head">
+        <span class="sidebar-title" data-i18n="cwd.title">Working directory</span>
+        <button id="cwd-close" type="button" class="ghost-btn" data-i18n="cwd.close">Close</button>
+      </div>
+      <div class="modal-body">
+        <input id="cwd-input" class="side-input mono" type="text" data-i18n-placeholder="cwd.placeholder" placeholder="/path/to/project" />
+        <p class="modal-hint" data-i18n-html="cwd.hint">Restarts the underlying <code>pi --mode rpc</code> process in this directory.</p>
+      </div>
+      <div class="modal-foot">
+        <button type="submit" class="send-btn" data-i18n="cwd.submit">Restart here</button>
+      </div>
+    </form>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
