@@ -2,11 +2,16 @@
 
 mod pi_rpc;
 
-use pi_rpc::{delete_pi_session, expand_tilde, list_pi_sessions, MetaInfo, PiRpcState, SessionSummary};
+use pi_rpc::{
+    delete_pi_session, expand_tilde, list_pi_sessions, EnvStatus, MetaInfo, PiRpcState,
+    SessionSummary,
+};
 use serde_json::Value;
 use std::collections::HashSet;
+use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
-use tauri::{AppHandle, Manager, RunEvent, State};
+use std::process::{Command, Stdio};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
 
 fn allowed_rpc_command(cmd_type: &str) -> bool {
     let allowed: HashSet<&'static str> = [
@@ -50,6 +55,54 @@ fn allowed_rpc_command(cmd_type: &str) -> bool {
 #[tauri::command]
 fn get_meta(state: State<'_, PiRpcState>) -> MetaInfo {
     state.meta()
+}
+
+#[tauri::command]
+fn check_env() -> EnvStatus {
+    PiRpcState::check_env()
+}
+
+#[tauri::command]
+async fn install_pi(app: AppHandle, state: State<'_, PiRpcState>) -> Result<String, String> {
+    let npm_bin = PiRpcState::check_env()
+        .npm_bin
+        .ok_or_else(|| "npm not found. Please install Node.js >= 20 first.".to_string())?;
+    let bridge = state.inner().clone();
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut child = Command::new(&npm_bin)
+            .args(["install", "-g", "@earendil-works/pi-coding-agent"])
+            .env("PATH", PiRpcState::enhanced_path())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("Failed to run npm: {e}"))?;
+
+        if let Some(stdout) = child.stdout.take() {
+            let app_out = app.clone();
+            std::thread::spawn(move || {
+                for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                    let _ = app_out.emit("pi-install-log", serde_json::json!({ "line": line }));
+                }
+            });
+        }
+        if let Some(stderr) = child.stderr.take() {
+            let app_err = app.clone();
+            std::thread::spawn(move || {
+                for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+                    let _ = app_err.emit("pi-install-log", serde_json::json!({ "line": line }));
+                }
+            });
+        }
+
+        let status = child.wait().map_err(|e| e.to_string())?;
+        if !status.success() {
+            return Err(format!("npm install exited with status {:?}", status.code()));
+        }
+        bridge.start(app, None)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -129,6 +182,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_meta,
+            check_env,
+            install_pi,
             list_sessions,
             delete_session,
             rpc_send,

@@ -62,6 +62,14 @@ const els = {
   cwdForm: $("cwd-form"),
   cwdInput: $("cwd-input"),
   cwdClose: $("cwd-close"),
+  // Setup modal
+  setupModal: $("setup-modal"),
+  setupCmd: $("setup-cmd"),
+  setupCopyBtn: $("setup-copy-btn"),
+  setupNoNpm: $("setup-no-npm"),
+  setupLog: $("setup-log"),
+  setupRecheckBtn: $("setup-recheck-btn"),
+  setupInstallBtn: $("setup-install-btn"),
 };
 
 const state = {
@@ -124,6 +132,14 @@ const transport = {
   async getMeta() {
     if (isTauri) return tauriApi.core.invoke("get_meta");
     return fetch("/api/meta").then((r) => r.json());
+  },
+  async checkEnv() {
+    if (isTauri) return tauriApi.core.invoke("check_env");
+    return { piFound: true, npmFound: false };
+  },
+  async installPi() {
+    if (isTauri) return tauriApi.core.invoke("install_pi");
+    throw new Error("Auto install is only available in desktop app");
   },
   async listSessions() {
     if (isTauri) {
@@ -1431,6 +1447,33 @@ function handleStatusEvent(s) {
   }
 }
 
+function showSetupModal(env) {
+  els.setupModal.hidden = false;
+  els.setupNoNpm.hidden = Boolean(env?.npmFound);
+  els.setupInstallBtn.hidden = !env?.npmFound;
+  els.setupInstallBtn.disabled = false;
+  els.setupInstallBtn.textContent = t("setup.install");
+}
+
+function hideSetupModal() {
+  els.setupModal.hidden = true;
+}
+
+async function ensurePiAvailable() {
+  if (!isTauri) return true;
+  try {
+    const env = await transport.checkEnv();
+    if (env?.piFound) {
+      hideSetupModal();
+      return true;
+    }
+    showSetupModal(env);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 function connectEvents() {
   if (isTauri) {
     tauriApi.event.listen("pi-event", (event) => {
@@ -1439,9 +1482,18 @@ function connectEvents() {
     tauriApi.event.listen("pi-status", (event) => {
       if (event?.payload) handleStatusEvent(event.payload);
     });
+    tauriApi.event.listen("pi-install-log", (event) => {
+      const line = event?.payload?.line;
+      if (!line) return;
+      els.setupLog.hidden = false;
+      els.setupLog.textContent += `${line}\n`;
+      els.setupLog.scrollTop = els.setupLog.scrollHeight;
+    });
     els.connDot.className = "conn-dot ok";
     els.restartBtn.hidden = true;
-    refreshState().then(loadConversation).catch((err) => showNotice(err.message, "error"));
+    ensurePiAvailable().then((ok) => {
+      if (ok) refreshState().then(loadConversation).catch((err) => showNotice(err.message, "error"));
+    });
     return;
   }
 
@@ -1687,6 +1739,39 @@ els.cwdForm.addEventListener("submit", async (e) => {
     els.cwdModal.hidden = true;
     showNotice(t("cwd.switched", { cwd: shortPath(data.cwd) }), "info");
   } catch (err) { showNotice(err.message, "error"); }
+});
+
+// Setup modal bindings
+els.setupCopyBtn?.addEventListener("click", () => {
+  copyText(els.setupCmd.textContent || "", els.setupCopyBtn);
+});
+els.setupRecheckBtn?.addEventListener("click", async () => {
+  const ok = await ensurePiAvailable();
+  if (ok) {
+    try {
+      await restartPi();
+      await Promise.all([refreshState(), loadConversation()]);
+      showNotice(t("setup.installed"), "info");
+    } catch (err) {
+      showNotice(err.message, "error");
+    }
+  }
+});
+els.setupInstallBtn?.addEventListener("click", async () => {
+  els.setupInstallBtn.disabled = true;
+  els.setupInstallBtn.textContent = t("setup.installing");
+  els.setupLog.hidden = false;
+  els.setupLog.textContent = "";
+  try {
+    await transport.installPi();
+    hideSetupModal();
+    showNotice(t("setup.installed"), "info");
+    await Promise.all([refreshState(), loadConversation()]);
+  } catch (err) {
+    els.setupInstallBtn.disabled = false;
+    els.setupInstallBtn.textContent = t("setup.install");
+    showNotice(t("setup.failed", { err: err.message }), "error", 8000);
+  }
 });
 
 els.langBtn.addEventListener("click", () => {

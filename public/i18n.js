@@ -135,6 +135,16 @@ export const MESSAGES = {
     "action.queueSteer": "steer ({n}): {items}",
     "action.queueFollowUp": "follow-up ({n}): {items}",
     "action.noCommands": "No matching commands",
+
+    "setup.title": "pi CLI not found",
+    "setup.desc": "pi-gui is a thin desktop shell over the local <code>pi</code> CLI. Install it once and pi-gui will connect automatically.",
+    "setup.noNpm": "npm was not detected. Install Node.js (>= 20) first, then run the command above and click Recheck.",
+    "setup.install": "Install pi",
+    "setup.installing": "Installing…",
+    "setup.recheck": "Recheck",
+    "setup.copyCmd": "Copy",
+    "setup.installed": "pi installed and connected.",
+    "setup.failed": "Install failed: {err}",
   },
   zh: {
     "app.title": "pi",
@@ -272,6 +282,16 @@ export const MESSAGES = {
     "action.queueSteer": "引导 ({n}): {items}",
     "action.queueFollowUp": "追问 ({n}): {items}",
     "action.noCommands": "没有匹配的命令",
+
+    "setup.title": "未检测到 pi CLI",
+    "setup.desc": "pi-gui 是基于本地 <code>pi</code> CLI 的极简桌面外壳。安装一次官方包后会自动连接。",
+    "setup.noNpm": "未检测到 npm，请先安装 Node.js（>= 20），再执行上方命令并点击「重新检测」。",
+    "setup.install": "一键安装 pi",
+    "setup.installing": "正在安装…",
+    "setup.recheck": "重新检测",
+    "setup.copyCmd": "复制",
+    "setup.installed": "pi 安装完成并已连接。",
+    "setup.failed": "安装失败：{err}",
   },
 };
 

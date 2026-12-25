@@ -27,8 +27,24 @@ pub struct SessionSummary {
 pub struct MetaInfo {
     pub cwd: String,
     pub running: bool,
+    #[serde(rename = "piFound")]
+    pub pi_found: bool,
+    #[serde(rename = "npmFound")]
+    pub npm_found: bool,
     #[serde(rename = "stderrTail")]
     pub stderr_tail: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EnvStatus {
+    #[serde(rename = "piFound")]
+    pub pi_found: bool,
+    #[serde(rename = "piBin")]
+    pub pi_bin: Option<String>,
+    #[serde(rename = "npmFound")]
+    pub npm_found: bool,
+    #[serde(rename = "npmBin")]
+    pub npm_bin: Option<String>,
 }
 
 struct BridgeInner {
@@ -63,21 +79,56 @@ impl PiRpcState {
         }
     }
 
-    pub fn resolve_pi_bin() -> String {
-        if let Ok(bin) = std::env::var("PI_BIN") {
-            if !bin.trim().is_empty() {
-                return bin;
+    pub fn find_bin(name: &str, env_override: Option<&str>) -> Option<String> {
+        if let Some(var) = env_override {
+            if let Ok(bin) = std::env::var(var) {
+                if !bin.trim().is_empty() && Path::new(bin.trim()).exists() {
+                    return Some(bin.trim().to_string());
+                }
             }
         }
-        for candidate in ["/opt/homebrew/bin/pi", "/usr/local/bin/pi"] {
-            if Path::new(candidate).exists() {
-                return candidate.to_string();
+        let mut candidates: Vec<PathBuf> = vec![
+            PathBuf::from(format!("/opt/homebrew/bin/{name}")),
+            PathBuf::from(format!("/usr/local/bin/{name}")),
+        ];
+        if let Ok(home) = std::env::var("HOME") {
+            candidates.push(PathBuf::from(format!("{home}/.local/bin/{name}")));
+        }
+        for c in candidates {
+            if c.is_file() {
+                return Some(c.to_string_lossy().to_string());
             }
         }
-        "pi".to_string()
+        // Fallback: search PATH
+        let path_env = Self::enhanced_path();
+        for dir in path_env.split(':') {
+            if dir.is_empty() {
+                continue;
+            }
+            let p = Path::new(dir).join(name);
+            if p.is_file() {
+                return Some(p.to_string_lossy().to_string());
+            }
+        }
+        None
     }
 
-    fn enhanced_path() -> String {
+    pub fn resolve_pi_bin() -> String {
+        Self::find_bin("pi", Some("PI_BIN")).unwrap_or_else(|| "pi".to_string())
+    }
+
+    pub fn check_env() -> EnvStatus {
+        let pi_bin = Self::find_bin("pi", Some("PI_BIN"));
+        let npm_bin = Self::find_bin("npm", None);
+        EnvStatus {
+            pi_found: pi_bin.is_some(),
+            pi_bin,
+            npm_found: npm_bin.is_some(),
+            npm_bin,
+        }
+    }
+
+    pub fn enhanced_path() -> String {
         let mut parts: Vec<String> = Vec::new();
         if let Ok(home) = std::env::var("HOME") {
             parts.push(format!("{home}/.local/bin"));
@@ -275,16 +326,21 @@ impl PiRpcState {
     }
 
     pub fn meta(&self) -> MetaInfo {
+        let env = Self::check_env();
         let Ok(inner) = self.inner.lock() else {
             return MetaInfo {
                 cwd: String::new(),
                 running: false,
+                pi_found: env.pi_found,
+                npm_found: env.npm_found,
                 stderr_tail: vec![],
             };
         };
         MetaInfo {
             cwd: inner.cwd.to_string_lossy().to_string(),
             running: inner.running,
+            pi_found: env.pi_found,
+            npm_found: env.npm_found,
             stderr_tail: inner.stderr_lines.iter().cloned().collect(),
         }
     }

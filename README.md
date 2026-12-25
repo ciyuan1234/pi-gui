@@ -20,6 +20,7 @@ Pi stays minimal on purpose. `pi-gui` follows the same rule:
 - **Live tool & usage toolbar** — collapsible thinking and tool execution blocks with `durationMs`, click-to-jump tool history, context bar, token breakdown, and cost
 - **Extension UI support** — inline handling for RPC `extension_ui_request` (`select`, `confirm`, `input`, `editor`, `notify`, `setStatus`, `setTitle`, `set_editor_text`)
 - **Dark & light themes** — restrained palette with automatic sun/moon icon toggle
+- **First-run `pi` CLI setup** — detects missing `pi` CLI and offers one-click install via `npm` (or copyable command + recheck) without bundling upstream Pi source into this repo
 
 ## Requirements
 

@@ -202,6 +202,28 @@
     </form>
   </div>
 
+  <!-- First-run setup modal (shown only when pi CLI is missing) -->
+  <div id="setup-modal" class="drawer-backdrop" hidden>
+    <div class="modal" role="dialog" aria-label="Setup pi CLI">
+      <div class="sidebar-head">
+        <span class="sidebar-title" data-i18n="setup.title">pi CLI not found</span>
+      </div>
+      <div class="modal-body">
+        <p class="setup-desc" data-i18n-html="setup.desc">pi-gui is a thin desktop shell over the local <code>pi</code> CLI.</p>
+        <div class="setup-cmd-row">
+          <code id="setup-cmd" class="setup-cmd mono">npm install -g @earendil-works/pi-coding-agent</code>
+          <button id="setup-copy-btn" type="button" class="ghost-btn" data-i18n="setup.copyCmd">Copy</button>
+        </div>
+        <p id="setup-no-npm" class="modal-hint" data-i18n="setup.noNpm" hidden>npm was not detected.</p>
+        <pre id="setup-log" class="setup-log mono" hidden></pre>
+      </div>
+      <div class="modal-foot setup-foot">
+        <button id="setup-recheck-btn" type="button" class="ghost-btn" data-i18n="setup.recheck">Recheck</button>
+        <button id="setup-install-btn" type="button" class="send-btn" data-i18n="setup.install">Install pi</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="/app.js"></script>
 </body>
 </html>
