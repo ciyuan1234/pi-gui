@@ -19,6 +19,22 @@ const els = {
   newSessionBtn: $("new-session-btn"),
   langBtn: $("lang-btn"),
   themeBtn: $("theme-btn"),
+  settingsBtn: $("settings-btn"),
+  // Settings modal
+  settingsModal: $("settings-modal"),
+  settingsClose: $("settings-close"),
+  setLang: $("set-lang"),
+  setTheme: $("set-theme"),
+  setGroup: $("set-group"),
+  setScope: $("set-scope"),
+  setAutoCompact: $("set-auto-compact"),
+  setAutoRetry: $("set-auto-retry"),
+  setPiStatus: $("set-pi-status"),
+  setNpmStatus: $("set-npm-status"),
+  setCwdInput: $("set-cwd-input"),
+  setCwdApply: $("set-cwd-apply"),
+  setOpenSetup: $("set-open-setup"),
+  setRecheckBtn: $("set-recheck-btn"),
   transcript: $("transcript"),
   messages: $("messages"),
   emptyState: $("empty-state"),
@@ -1739,6 +1755,94 @@ els.cwdForm.addEventListener("submit", async (e) => {
     els.cwdModal.hidden = true;
     showNotice(t("cwd.switched", { cwd: shortPath(data.cwd) }), "info");
   } catch (err) { showNotice(err.message, "error"); }
+});
+
+function syncSettingsUi(env) {
+  els.setLang.value = state.locale;
+  els.setTheme.value = document.documentElement.dataset.theme || "dark";
+  els.setGroup.value = state.sessionGroup;
+  els.setScope.value = state.sessionScope;
+  els.setCwdInput.value = state.cwd || "";
+  if (env) {
+    els.setPiStatus.textContent = env.piFound ? (env.piBin || t("settings.detected")) : t("settings.missing");
+    els.setPiStatus.title = env.piBin || "";
+    els.setNpmStatus.textContent = env.npmFound ? (env.npmBin || t("settings.detected")) : t("settings.missing");
+    els.setNpmStatus.title = env.npmBin || "";
+    els.setOpenSetup.hidden = Boolean(env.piFound);
+  }
+}
+
+async function openSettingsModal() {
+  els.settingsModal.hidden = false;
+  syncSettingsUi();
+  try {
+    const [env, st] = await Promise.all([
+      transport.checkEnv(),
+      rpc({ type: "get_state" }).catch(() => null),
+    ]);
+    syncSettingsUi(env);
+    if (st && typeof st.autoCompactionEnabled === "boolean") {
+      els.setAutoCompact.checked = st.autoCompactionEnabled;
+    }
+  } catch { /* ignore */ }
+}
+
+els.settingsBtn?.addEventListener("click", openSettingsModal);
+els.settingsClose?.addEventListener("click", () => { els.settingsModal.hidden = true; });
+els.settingsModal?.addEventListener("click", (e) => {
+  if (e.target === els.settingsModal) els.settingsModal.hidden = true;
+});
+els.setLang?.addEventListener("change", () => {
+  state.locale = els.setLang.value === "zh" ? "zh" : "en";
+  localStorage.setItem("pi-gui-lang", state.locale);
+  applyI18n();
+  syncSettingsUi();
+});
+els.setTheme?.addEventListener("change", () => {
+  const next = els.setTheme.value === "light" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem("pi-gui-theme", next);
+  syncThemeIcon();
+});
+els.setGroup?.addEventListener("change", () => {
+  state.sessionGroup = els.setGroup.value === "cwd" ? "cwd" : "time";
+  localStorage.setItem("pi-gui-session-group", state.sessionGroup);
+  renderSessionList();
+});
+els.setScope?.addEventListener("change", () => {
+  state.sessionScope = els.setScope.value === "cwd" ? "cwd" : "all";
+  localStorage.setItem("pi-gui-session-scope", state.sessionScope);
+  renderSessionList();
+});
+els.setAutoCompact?.addEventListener("change", async () => {
+  try {
+    await rpc({ type: "set_auto_compaction", enabled: els.setAutoCompact.checked });
+    showNotice(t("settings.saved"), "info", 2000);
+  } catch (err) { showNotice(err.message, "error"); }
+});
+els.setAutoRetry?.addEventListener("change", async () => {
+  try {
+    await rpc({ type: "set_auto_retry", enabled: els.setAutoRetry.checked });
+    showNotice(t("settings.saved"), "info", 2000);
+  } catch (err) { showNotice(err.message, "error"); }
+});
+els.setCwdApply?.addEventListener("click", async () => {
+  const next = els.setCwdInput.value.trim();
+  if (!next) return;
+  try {
+    const data = await restartPi(next);
+    showNotice(t("cwd.switched", { cwd: shortPath(data.cwd) }), "info");
+    syncSettingsUi();
+  } catch (err) { showNotice(err.message, "error"); }
+});
+els.setRecheckBtn?.addEventListener("click", async () => {
+  const env = await transport.checkEnv().catch(() => null);
+  syncSettingsUi(env);
+});
+els.setOpenSetup?.addEventListener("click", async () => {
+  els.settingsModal.hidden = true;
+  const env = await transport.checkEnv().catch(() => ({ piFound: false, npmFound: false }));
+  showSetupModal(env);
 });
 
 // Setup modal bindings
