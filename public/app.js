@@ -71,6 +71,8 @@ const els = {
   inspTokCost: $("insp-tok-cost"),
   inspToolCount: $("insp-tool-count"),
   inspToolsList: $("insp-tools-list"),
+  inspTreeCount: $("insp-tree-count"),
+  inspTreeList: $("insp-tree-list"),
   inspCmdCount: $("insp-cmd-count"),
   inspCmdsList: $("insp-cmds-list"),
   // Modal
@@ -109,6 +111,7 @@ const state = {
   slashFiltered: [],
   slashActiveIdx: 0,
   allSessions: [],
+  sessionTree: { tree: [], leafId: null },
   sessionScope: localStorage.getItem("pi-gui-session-scope") || "all",
   sessionGroup: localStorage.getItem("pi-gui-session-group") || "time",
   pinnedSessions: new Set(JSON.parse(localStorage.getItem("pi-gui-pinned") || "[]")),
@@ -221,6 +224,7 @@ function applyI18n() {
   renderStats();
   renderQueueBar();
   renderSessionList();
+  renderInspectorTree();
   renderInspectorTools();
   renderInspectorCommands();
   if (!state.models.length) renderModels();
@@ -554,6 +558,142 @@ function extractResultText(result) {
   return JSON.stringify(result, null, 2);
 }
 
+function extractEntrySnippet(entry) {
+  if (!entry) return "";
+  if (entry.type === "compaction") return t("side.treeCompact");
+  const msg = entry.message;
+  if (!msg) return entry.type || "";
+  if (typeof msg.content === "string") {
+    return msg.content.replace(/\s+/g, " ").trim();
+  }
+  if (Array.isArray(msg.content)) {
+    const textPart = msg.content.find((c) => c.type === "text" && c.text);
+    if (textPart) return textPart.text.replace(/\s+/g, " ").trim();
+    const tc = msg.content.find((c) => c.type === "toolCall");
+    if (tc) return tc.name || "tool";
+  }
+  return msg.role || entry.type || "";
+}
+
+function renderInspectorTree() {
+  const roots = state.sessionTree?.tree || [];
+  const leafId = state.sessionTree?.leafId || null;
+  els.inspTreeList.innerHTML = "";
+
+  // Build parent map to compute exact active path from leafId -> root
+  const parentMap = new Map();
+  const indexNodes = (nodes) => {
+    for (const n of nodes || []) {
+      const e = n.entry;
+      if (e?.id) parentMap.set(e.id, e.parentId || null);
+      indexNodes(n.children);
+    }
+  };
+  indexNodes(roots);
+
+  const activeSet = new Set();
+  let cur = leafId;
+  const guard = new Set();
+  while (cur && !guard.has(cur)) {
+    guard.add(cur);
+    activeSet.add(cur);
+    cur = parentMap.get(cur) || null;
+  }
+
+  let branchLeaves = 0;
+  const flatRows = [];
+  const walk = (nodes, depth) => {
+    for (const n of nodes || []) {
+      const e = n.entry || {};
+      const children = n.children || [];
+      if (!children.length) branchLeaves++;
+      const role = e.message?.role;
+      const isInteresting =
+        role === "user" ||
+        role === "assistant" ||
+        e.type === "compaction";
+      if (isInteresting) {
+        flatRows.push({ entry: e, depth });
+      }
+      const nextDepth = children.length > 1 ? depth + 1 : depth;
+      walk(children, Math.min(nextDepth, 4));
+    }
+  };
+  walk(roots, 0);
+
+  if (!flatRows.length) {
+    els.inspTreeCount.textContent = "0";
+    els.inspTreeList.innerHTML = `<div class="insp-empty">${escapeHtml(t("side.noTree"))}</div>`;
+    return;
+  }
+
+  els.inspTreeCount.textContent = String(Math.max(1, branchLeaves));
+  const recent = flatRows.slice(-60);
+  for (const { entry, depth } of recent) {
+    const isLeaf = Boolean(leafId && entry.id === leafId);
+    const onPath = Boolean(entry.id && activeSet.has(entry.id));
+    const role = entry.message?.role;
+    const roleLabel =
+      entry.type === "compaction" ? t("side.treeCompact")
+        : role === "user" ? t("msg.user")
+          : t("msg.assistant");
+    const snippet = extractEntrySnippet(entry) || roleLabel;
+
+    const row = document.createElement("div");
+    row.className = `tree-row${onPath ? " on-path" : ""}${isLeaf ? " is-leaf" : ""}`;
+    row.title = snippet;
+
+    for (let i = 0; i < depth; i++) {
+      const g = document.createElement("span");
+      g.className = `tree-guide${onPath ? " on-path" : ""}`;
+      row.appendChild(g);
+    }
+
+    const dot = document.createElement("span");
+    dot.className = `tree-dot${onPath ? " on-path" : ""}${isLeaf ? " is-leaf" : ""}`;
+    row.appendChild(dot);
+
+    const tag = document.createElement("span");
+    tag.className = "tree-role";
+    tag.textContent = roleLabel;
+    row.appendChild(tag);
+
+    const txt = document.createElement("span");
+    txt.className = "tree-text";
+    txt.textContent = isLeaf ? `${snippet} ●` : snippet;
+    row.appendChild(txt);
+
+    if (role === "user" && entry.id) {
+      const fb = document.createElement("button");
+      fb.type = "button";
+      fb.className = "tree-fork-btn";
+      fb.textContent = t("msg.fork");
+      fb.title = t("msg.forkTitle");
+      fb.onclick = (e) => {
+        e.stopPropagation();
+        forkFrom(entry.id);
+      };
+      row.appendChild(fb);
+    }
+
+    els.inspTreeList.appendChild(row);
+  }
+  els.inspTreeList.scrollTop = els.inspTreeList.scrollHeight;
+}
+
+async function refreshTree() {
+  try {
+    const data = await rpc({ type: "get_tree" });
+    state.sessionTree = {
+      tree: Array.isArray(data?.tree) ? data.tree : [],
+      leafId: data?.leafId || null,
+    };
+  } catch {
+    state.sessionTree = { tree: [], leafId: null };
+  }
+  renderInspectorTree();
+}
+
 function renderInspectorTools() {
   els.inspToolCount.textContent = String(state.toolHistory.length);
   els.inspToolsList.innerHTML = "";
@@ -582,9 +722,30 @@ function renderInspectorTools() {
 
 function getAllCommands() {
   const builtins = [
-    { name: "compact", description: t("nav.compactTitle"), source: "builtin" },
-    { name: "clone", description: t("nav.cloneTitle"), source: "builtin" },
-    { name: "export", description: t("nav.exportTitle"), source: "builtin" },
+    { name: "settings", description: t("cmd.settings"), source: "builtin" },
+    { name: "model", description: t("cmd.model"), source: "builtin" },
+    { name: "thinking", description: t("cmd.thinking"), source: "builtin" },
+    { name: "new", description: t("cmd.new"), source: "builtin" },
+    { name: "resume", description: t("cmd.resume"), source: "builtin" },
+    { name: "name", description: t("cmd.name"), source: "builtin" },
+    { name: "session", description: t("cmd.session"), source: "builtin" },
+    { name: "tree", description: t("cmd.tree"), source: "builtin" },
+    { name: "fork", description: t("cmd.fork"), source: "builtin" },
+    { name: "clone", description: t("cmd.clone"), source: "builtin" },
+    { name: "compact", description: t("cmd.compact"), source: "builtin" },
+    { name: "copy", description: t("cmd.copy"), source: "builtin" },
+    { name: "export", description: t("cmd.export"), source: "builtin" },
+    { name: "reload", description: t("cmd.reload"), source: "builtin" },
+    { name: "hotkeys", description: t("cmd.hotkeys"), source: "builtin" },
+    { name: "quit", description: t("cmd.quit"), source: "builtin" },
+    { name: "login", description: t("cmd.login"), source: "tui" },
+    { name: "logout", description: t("cmd.logout"), source: "tui" },
+    { name: "scoped-models", description: t("cmd.scopedModels"), source: "tui" },
+    { name: "import", description: t("cmd.import"), source: "tui" },
+    { name: "share", description: t("cmd.share"), source: "tui" },
+    { name: "trust", description: t("cmd.trust"), source: "tui" },
+    { name: "changelog", description: t("cmd.changelog"), source: "tui" },
+    { name: "bug", description: t("cmd.bug"), source: "tui" },
   ];
   const seen = new Set(builtins.map((c) => c.name));
   const merged = [...builtins];
@@ -609,7 +770,9 @@ function renderInspectorCommands() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "insp-item";
-    btn.innerHTML = `<div class="insp-item-top"><span>/${escapeHtml(cmd.name)}</span></div><div class="insp-item-sub">${escapeHtml(cmd.description || cmd.source || "")}</div>`;
+    const desc = cmd.description || cmd.source || "";
+    btn.title = desc ? `/${cmd.name} — ${desc}` : `/${cmd.name}`;
+    btn.innerHTML = `<div class="insp-item-top"><span>/${escapeHtml(cmd.name)}</span></div><div class="insp-item-sub">${escapeHtml(desc)}</div>`;
     btn.onclick = () => {
       els.promptInput.value = `/${cmd.name} `;
       autoResizePrompt();
@@ -803,6 +966,7 @@ async function refreshState() {
     refreshStats(),
     refreshCommands(),
     refreshSessions(),
+    refreshTree(),
   ]);
 }
 
@@ -871,6 +1035,7 @@ function handlePiEvent(ev) {
       setRunning(false, ev.aborted ? "status.aborted" : "status.idle");
       refreshStats();
       refreshSessions();
+      refreshTree();
       break;
     case "message_start":
       if (ev.message?.role === "assistant") {
@@ -1136,7 +1301,9 @@ function updateSlashMenu() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `slash-item${idx === state.slashActiveIdx ? " active" : ""}`;
-    btn.innerHTML = `<span>/${escapeHtml(cmd.name)}</span><span class="slash-desc">${escapeHtml(cmd.description || cmd.source || "")}</span>`;
+    const desc = cmd.description || cmd.source || "";
+    btn.title = desc ? `/${cmd.name} — ${desc}` : `/${cmd.name}`;
+    btn.innerHTML = `<span>/${escapeHtml(cmd.name)}</span><span class="slash-desc">${escapeHtml(desc)}</span>`;
     btn.onclick = () => selectSlashCommand(idx);
     els.slashMenu.appendChild(btn);
   });
@@ -1158,6 +1325,209 @@ function highlightSlashActive() {
   });
 }
 
+async function handleBuiltinCommand(text) {
+  const match = text.match(/^\/([a-zA-Z0-9_-]+)(?:\s+([\s\S]*))?$/);
+  if (!match) return false;
+  const cmd = match[1].toLowerCase();
+  const arg = (match[2] || "").trim();
+
+  try {
+    switch (cmd) {
+      case "settings":
+        openSettingsModal();
+        return true;
+      case "new": {
+        const r = await rpc({ type: "new_session" });
+        if (r?.cancelled) { showNotice(t("action.newCancelled"), "warning"); return true; }
+        state.extStatuses.clear();
+        renderExtStatuses();
+        await Promise.all([refreshState(), loadConversation()]);
+        return true;
+      }
+      case "name": {
+        if (!arg) {
+          addSimpleMessage("system", t("cmd.currentName", { name: state.sessionName || t("nav.newSessionDefault") }));
+          return true;
+        }
+        await rpc({ type: "set_session_name", name: arg });
+        state.sessionName = arg;
+        els.sessionTitleBtn.textContent = arg;
+        refreshSessions();
+        return true;
+      }
+      case "session": {
+        const s = await rpc({ type: "get_session_stats" });
+        state.lastStats = s;
+        renderStats();
+        addSimpleMessage("system", t("cmd.sessionInfo", {
+          id: (s?.sessionId || state.sessionId || "—").slice(0, 12),
+          msgs: s?.totalMessages ?? 0,
+          tok: formatNum(s?.tokens?.total || 0),
+          cost: Number(s?.cost || 0).toFixed(4),
+        }));
+        return true;
+      }
+      case "model": {
+        if (!arg) {
+          els.modelSelect.focus();
+          return true;
+        }
+        const q = arg.toLowerCase();
+        const found = state.models.find((m) =>
+          `${m.provider}/${m.id}`.toLowerCase().includes(q) ||
+          (m.name || "").toLowerCase().includes(q)
+        );
+        if (!found) {
+          showNotice(t("cmd.modelNotFound", { q: arg }), "warning");
+          return true;
+        }
+        state.currentModel = await rpc({ type: "set_model", provider: found.provider, modelId: found.id });
+        renderModels();
+        await refreshThinkingLevels();
+        showNotice(t("cmd.modelSwitched", { name: found.name || found.id }), "info");
+        return true;
+      }
+      case "thinking": {
+        if (!arg) {
+          els.thinkingSelect.focus();
+          return true;
+        }
+        const lvl = arg.toLowerCase();
+        await rpc({ type: "set_thinking_level", level: lvl });
+        state.thinkingLevel = lvl;
+        els.thinkingSelect.value = lvl;
+        showNotice(t("cmd.thinkingSet", { level: lvl }), "info");
+        return true;
+      }
+      case "compact": {
+        const payload = { type: "compact" };
+        if (arg) payload.customInstructions = arg;
+        await rpc(payload);
+        return true;
+      }
+      case "clone": {
+        const r = await rpc({ type: "clone" });
+        if (r?.cancelled) { showNotice(t("action.cloneCancelled"), "warning"); return true; }
+        showNotice(t("action.cloned"), "info");
+        await Promise.all([refreshState(), loadConversation()]);
+        return true;
+      }
+      case "fork": {
+        const data = await rpc({ type: "get_fork_messages" });
+        const list = data?.messages || [];
+        if (!list.length) {
+          showNotice(t("cmd.noForkable"), "warning");
+          return true;
+        }
+        els.extUiHost.hidden = false;
+        els.extUiHost.innerHTML = "";
+        const title = document.createElement("div");
+        title.className = "ext-ui-title";
+        title.textContent = t("cmd.forkPick");
+        els.extUiHost.appendChild(title);
+        const actions = document.createElement("div");
+        actions.className = "ext-ui-actions";
+        for (const item of list.slice(-8).reverse()) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "ghost-btn";
+          b.style.borderColor = "var(--border)";
+          b.textContent = (item.text || "").slice(0, 48) || item.entryId;
+          b.onclick = () => {
+            els.extUiHost.hidden = true;
+            els.extUiHost.innerHTML = "";
+            forkFrom(item.entryId);
+          };
+          actions.appendChild(b);
+        }
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "ghost-btn";
+        cancel.textContent = t("ext.cancel");
+        cancel.onclick = () => { els.extUiHost.hidden = true; els.extUiHost.innerHTML = ""; };
+        actions.appendChild(cancel);
+        els.extUiHost.appendChild(actions);
+        return true;
+      }
+      case "copy": {
+        const r = await rpc({ type: "get_last_assistant_text" });
+        if (!r?.text) { showNotice(t("cmd.noLastMsg"), "warning"); return true; }
+        await copyText(r.text);
+        showNotice(t("cmd.copiedLast"), "info");
+        return true;
+      }
+      case "export": {
+        const payload = { type: "export_html" };
+        if (arg) payload.outputPath = arg;
+        const r = await rpc(payload);
+        if (r?.path) showNotice(t("action.exported", { path: r.path }), "info", 7000);
+        return true;
+      }
+      case "reload": {
+        await restartPi();
+        await Promise.all([refreshState(), loadConversation()]);
+        showNotice(t("cmd.reloaded"), "info");
+        return true;
+      }
+      case "hotkeys": {
+        addSimpleMessage("system", t("cmd.hotkeysList"));
+        return true;
+      }
+      case "resume": {
+        setLeftCollapsed(false);
+        els.sessionsSearch.focus();
+        els.sessionsSearch.select();
+        return true;
+      }
+      case "tree": {
+        const data = await rpc({ type: "get_tree" });
+        const lines = [];
+        let count = 0;
+        const walk = (nodes, depth) => {
+          for (const node of nodes || []) {
+            count++;
+            const e = node.entry || {};
+            const mark = e.id && e.id === data?.leafId ? " ●" : "";
+            const role = e.message?.role || e.type || "entry";
+            const indent = "  ".repeat(Math.min(depth, 5));
+            lines.push(`${indent}${role} (${(e.id || "").slice(0, 8)})${mark}`);
+            walk(node.children, depth + 1);
+          }
+        };
+        walk(data?.tree || [], 0);
+        if (!count) {
+          addSimpleMessage("system", t("cmd.treeEmpty"));
+        } else {
+          addSimpleMessage("system", `${t("cmd.treeTitle", { n: count })}\n${lines.slice(0, 40).join("\n")}`);
+        }
+        return true;
+      }
+      case "login":
+      case "logout":
+      case "scoped-models":
+      case "import":
+      case "share":
+      case "trust":
+      case "changelog":
+      case "bug": {
+        showNotice(t("cmd.tuiOnly", { cmd }), "info", 5500);
+        return true;
+      }
+      case "quit": {
+        if (isTauri) {
+          tauriApi?.window?.getCurrentWindow?.()?.close?.();
+        }
+        return true;
+      }
+      default:
+        return false;
+    }
+  } catch (err) {
+    showNotice(err.message, "error");
+    return true;
+  }
+}
+
 async function submitPrompt(e) {
   e?.preventDefault();
   const text = els.promptInput.value.trim();
@@ -1171,30 +1541,12 @@ async function submitPrompt(e) {
   renderAttachments();
   autoResizePrompt();
 
+  if (!pendingImages.length && text.startsWith("/")) {
+    const handled = await handleBuiltinCommand(text);
+    if (handled) return;
+  }
+
   if (!state.isStreaming || state.streamingMode === "steer") {
-    // Handle built-in slash commands locally
-    const lowerCmd = text.trim().toLowerCase();
-    if (lowerCmd === "/compact" && !pendingImages.length) {
-      try { await rpc({ type: "compact" }); }
-      catch (err) { showNotice(err.message, "error"); }
-      return;
-    }
-    if (lowerCmd === "/clone" && !pendingImages.length) {
-      try {
-        const r = await rpc({ type: "clone" });
-        if (r?.cancelled) { showNotice(t("action.cloneCancelled"), "warning"); return; }
-        showNotice(t("action.cloned"), "info");
-        await Promise.all([refreshState(), loadConversation()]);
-      } catch (err) { showNotice(err.message, "error"); }
-      return;
-    }
-    if (lowerCmd === "/export" && !pendingImages.length) {
-      try {
-        const r = await rpc({ type: "export_html" });
-        if (r?.path) showNotice(t("action.exported", { path: r.path }), "info", 7000);
-      } catch (err) { showNotice(err.message, "error"); }
-      return;
-    }
     addSimpleMessage("user", text, { images: pendingImages });
   }
 
@@ -1902,6 +2254,26 @@ els.themeBtn.addEventListener("click", () => {
   localStorage.setItem("pi-gui-theme", next);
   syncThemeIcon();
 });
+
+// Platform-specific frameless / overlay titlebar setup
+(function initPlatformWindowChrome() {
+  if (!isTauri) return;
+  const ua = navigator.userAgent || "";
+  const isMac = /Mac/i.test(ua);
+  const isWin = /Win/i.test(ua);
+  if (isMac) {
+    document.documentElement.classList.add("platform-macos");
+  }
+  if (isWin) {
+    document.documentElement.classList.add("platform-windows");
+    const winControls = $("win-controls");
+    if (winControls) winControls.hidden = false;
+    const appWindow = tauriApi?.window?.getCurrentWindow?.();
+    $("win-min-btn")?.addEventListener("click", () => appWindow?.minimize?.());
+    $("win-max-btn")?.addEventListener("click", () => appWindow?.toggleMaximize?.());
+    $("win-close-btn")?.addEventListener("click", () => appWindow?.close?.());
+  }
+})();
 
 applySidebarState();
 applyI18n();

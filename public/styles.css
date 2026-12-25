@@ -132,6 +132,52 @@ body {
   border-bottom: 1px solid var(--border-subtle);
 }
 
+/* macOS Overlay titlebar traffic-lights spacer */
+.mac-titlebar-spacer {
+  display: none;
+  height: 30px;
+  flex: none;
+}
+
+html.platform-macos .mac-titlebar-spacer {
+  display: block;
+}
+
+html.platform-macos .app-grid.left-collapsed .topbar {
+  padding-left: 78px;
+}
+
+/* Windows custom frameless window controls */
+.win-controls {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+}
+
+.win-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.win-btn:hover {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+.win-btn.win-close:hover {
+  background: var(--err);
+  color: #fff;
+}
+
 .brand-row {
   display: flex;
   align-items: center;
@@ -609,6 +655,120 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* Right sidebar branch tree (Option A) */
+.tree-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 280px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tree-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  font-size: 11px;
+  color: var(--fg-dim);
+  min-width: 0;
+}
+
+.tree-row:hover {
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.tree-row.on-path {
+  color: var(--fg-muted);
+}
+
+.tree-row.is-leaf {
+  background: var(--surface-2);
+  border-color: var(--border-subtle);
+  color: var(--fg);
+}
+
+.tree-guide {
+  width: 9px;
+  height: 18px;
+  border-left: 1px solid var(--border);
+  flex: none;
+  margin-left: 2px;
+}
+
+.tree-guide.on-path {
+  border-left: 1.5px solid var(--accent);
+}
+
+.tree-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--border);
+  flex: none;
+}
+
+.tree-dot.on-path {
+  background: var(--accent);
+}
+
+.tree-dot.is-leaf {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(200, 178, 142, 0.22);
+}
+
+.tree-role {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--fg-dim);
+  flex: none;
+}
+
+.tree-row.on-path .tree-role,
+.tree-row.is-leaf .tree-role {
+  color: var(--fg-muted);
+}
+
+.tree-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tree-fork-btn {
+  appearance: none;
+  border: 1px solid rgba(200, 178, 142, 0.35);
+  background: rgba(200, 178, 142, 0.14);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  padding: 0 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  flex: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.tree-row:hover .tree-fork-btn {
+  opacity: 1;
+}
+
+.tree-fork-btn:hover {
+  background: rgba(200, 178, 142, 0.24);
 }
 
 .insp-empty {

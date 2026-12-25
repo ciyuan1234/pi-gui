@@ -173,6 +173,10 @@ fn main() {
     let app = tauri::Builder::default()
         .manage(state)
         .setup(|app| {
+            #[cfg(target_os = "windows")]
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.set_decorations(false);
+            }
             let handle = app.handle().clone();
             let st = app.state::<PiRpcState>();
             if let Err(err) = st.start(handle, None) {
