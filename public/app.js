@@ -2345,6 +2345,10 @@ function applyAuthMode(nextMode) {
   if (els.authHint) {
     els.authHint.textContent = authMode === "key" ? t("settings.authKeyHint") : t("settings.authOauthHint");
   }
+  // Only show providers that belong to the selected sign-in mode
+  els.authQuickPicks?.querySelectorAll(".quick-pill").forEach((pill) => {
+    pill.hidden = (pill.dataset.mode || "key") !== authMode;
+  });
 }
 
 els.authModeOauth?.addEventListener("click", () => applyAuthMode("oauth"));

@@ -1714,10 +1714,76 @@ details.block[open] summary::before { transform: rotate(90deg); }
 .settings-nav {
   background: var(--sidebar-bg);
   border-right: 1px solid var(--border-subtle);
-  padding: 10px 8px;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settings-nav-top {
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+
+.settings-nav-ver {
+  font-size: 10.5px;
+  color: var(--fg-dim);
+  padding: 4px 10px 2px;
+}
+
+.pane-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pane-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.pane-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--fg);
+  letter-spacing: -0.01em;
+}
+
+.pane-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fg-dim);
+}
+
+.pane-head-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pane-head-act {
+  border-color: var(--border-subtle);
+  background: var(--surface);
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-group-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg-dim);
+  letter-spacing: 0.03em;
+  padding-left: 2px;
 }
 
 .settings-nav-btn {

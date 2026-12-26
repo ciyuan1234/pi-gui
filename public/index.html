@@ -272,27 +272,34 @@
       </div>
       <div class="settings-grid">
         <nav class="settings-nav" aria-label="Settings sections">
-          <button type="button" class="settings-nav-btn active" data-stab="appearance">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
-            <span data-i18n="settings.tabAppearance">Appearance</span>
-          </button>
-          <button type="button" class="settings-nav-btn" data-stab="session">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            <span data-i18n="settings.tabSession">Session</span>
-          </button>
-          <button type="button" class="settings-nav-btn" data-stab="auth">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
-            <span data-i18n="settings.tabAuth">Providers & Auth</span>
-          </button>
-          <button type="button" class="settings-nav-btn" data-stab="runtime">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
-            <span data-i18n="settings.tabRuntime">Runtime</span>
-          </button>
+          <div class="settings-nav-top">
+            <button type="button" class="settings-nav-btn active" data-stab="appearance">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+              <span data-i18n="settings.tabAppearance">Appearance</span>
+            </button>
+            <button type="button" class="settings-nav-btn" data-stab="session">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span data-i18n="settings.tabSession">Session</span>
+            </button>
+            <button type="button" class="settings-nav-btn" data-stab="auth">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+              <span data-i18n="settings.tabAuth">Providers & Auth</span>
+            </button>
+            <button type="button" class="settings-nav-btn" data-stab="runtime">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+              <span data-i18n="settings.tabRuntime">Runtime</span>
+            </button>
+          </div>
+          <div class="settings-nav-ver mono">pi-gui v0.1.0</div>
         </nav>
 
         <div class="settings-content">
           <!-- Appearance -->
           <section class="settings-pane" data-spane="appearance">
+            <div class="pane-head">
+              <h3 class="pane-title" data-i18n="settings.tabAppearance">Appearance</h3>
+              <p class="pane-desc" data-i18n="settings.headAppearance">Customize language and color theme.</p>
+            </div>
             <div class="settings-card">
               <div class="settings-item">
                 <div class="settings-item-copy">
@@ -319,121 +326,157 @@
 
           <!-- Session -->
           <section class="settings-pane" data-spane="session" hidden>
-            <div class="settings-card">
-              <div class="settings-item">
-                <div class="settings-item-copy">
-                  <div class="settings-item-title" data-i18n="settings.groupBy">Group by</div>
-                  <div class="settings-item-desc" data-i18n="settings.descGroup">Organize threads in the left sidebar by time or folder.</div>
+            <div class="pane-head">
+              <h3 class="pane-title" data-i18n="settings.tabSession">Session</h3>
+              <p class="pane-desc" data-i18n="settings.headSession">Control how conversations are organized and protected.</p>
+            </div>
+            <div class="settings-group">
+              <div class="settings-group-label" data-i18n="settings.grpList">Sidebar list</div>
+              <div class="settings-card">
+                <div class="settings-item">
+                  <div class="settings-item-copy">
+                    <div class="settings-item-title" data-i18n="settings.groupBy">Group by</div>
+                    <div class="settings-item-desc" data-i18n="settings.descGroup">Organize threads in the left sidebar by time or folder.</div>
+                  </div>
+                  <select id="set-group" class="ctrl-select">
+                    <option value="time" data-i18n="sessions.groupTime">Time</option>
+                    <option value="cwd" data-i18n="sessions.groupCwd">Folder</option>
+                  </select>
                 </div>
-                <select id="set-group" class="ctrl-select">
-                  <option value="time" data-i18n="sessions.groupTime">Time</option>
-                  <option value="cwd" data-i18n="sessions.groupCwd">Folder</option>
-                </select>
+                <div class="settings-item">
+                  <div class="settings-item-copy">
+                    <div class="settings-item-title" data-i18n="settings.scope">Scope</div>
+                    <div class="settings-item-desc" data-i18n="settings.descScope">Show all sessions or only those matching the active workspace.</div>
+                  </div>
+                  <select id="set-scope" class="ctrl-select">
+                    <option value="all" data-i18n="sessions.filterAll">All</option>
+                    <option value="cwd" data-i18n="sessions.filterCwd">Here</option>
+                  </select>
+                </div>
               </div>
-              <div class="settings-item">
-                <div class="settings-item-copy">
-                  <div class="settings-item-title" data-i18n="settings.scope">Scope</div>
-                  <div class="settings-item-desc" data-i18n="settings.descScope">Show all sessions or only those matching the active workspace.</div>
+            </div>
+            <div class="settings-group">
+              <div class="settings-group-label" data-i18n="settings.grpSafety">Automation</div>
+              <div class="settings-card">
+                <div class="settings-item">
+                  <div class="settings-item-copy">
+                    <div class="settings-item-title" data-i18n="settings.autoCompact">Auto compaction</div>
+                    <div class="settings-item-desc" data-i18n="settings.descAutoCompact">Automatically summarize older messages before context fills up.</div>
+                  </div>
+                  <label class="toggle-switch">
+                    <input id="set-auto-compact" type="checkbox" checked />
+                    <span class="toggle-slider"></span>
+                  </label>
                 </div>
-                <select id="set-scope" class="ctrl-select">
-                  <option value="all" data-i18n="sessions.filterAll">All</option>
-                  <option value="cwd" data-i18n="sessions.filterCwd">Here</option>
-                </select>
-              </div>
-              <div class="settings-item">
-                <div class="settings-item-copy">
-                  <div class="settings-item-title" data-i18n="settings.autoCompact">Auto compaction</div>
-                  <div class="settings-item-desc" data-i18n="settings.descAutoCompact">Automatically summarize older messages before context fills up.</div>
+                <div class="settings-item">
+                  <div class="settings-item-copy">
+                    <div class="settings-item-title" data-i18n="settings.autoRetry">Auto retry</div>
+                    <div class="settings-item-desc" data-i18n="settings.descAutoRetry">Retry transient network or rate-limit errors automatically.</div>
+                  </div>
+                  <label class="toggle-switch">
+                    <input id="set-auto-retry" type="checkbox" checked />
+                    <span class="toggle-slider"></span>
+                  </label>
                 </div>
-                <label class="toggle-switch">
-                  <input id="set-auto-compact" type="checkbox" checked />
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-              <div class="settings-item">
-                <div class="settings-item-copy">
-                  <div class="settings-item-title" data-i18n="settings.autoRetry">Auto retry</div>
-                  <div class="settings-item-desc" data-i18n="settings.descAutoRetry">Retry transient network or rate-limit errors automatically.</div>
-                </div>
-                <label class="toggle-switch">
-                  <input id="set-auto-retry" type="checkbox" checked />
-                  <span class="toggle-slider"></span>
-                </label>
               </div>
             </div>
           </section>
 
           <!-- Providers & Auth -->
           <section id="settings-auth-sec" class="settings-pane" data-spane="auth" hidden>
-            <div class="settings-card">
-              <div class="auth-sec-head">
-                <span class="insp-heading" data-i18n="settings.secAuth">Providers & Auth</span>
-                <button id="auth-reload-btn" type="button" class="mini-btn" data-i18n="settings.authReload">Reload models</button>
+            <div class="pane-head-row">
+              <div class="pane-head">
+                <h3 class="pane-title" data-i18n="settings.tabAuth">Providers & Auth</h3>
+                <p class="pane-desc" data-i18n="settings.headAuth">Connect model providers via browser OAuth or API key.</p>
               </div>
-              <div id="auth-logged-list" class="auth-accounts">
-                <div class="insp-empty" data-i18n="settings.authNone">No stored credentials yet.</div>
+              <button id="auth-reload-btn" type="button" class="ghost-btn pane-head-act" data-i18n="settings.authReload">Reload models</button>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-label" data-i18n="settings.grpConnected">Connected accounts</div>
+              <div class="settings-card">
+                <div id="auth-logged-list" class="auth-accounts">
+                  <div class="insp-empty" data-i18n="settings.authNone">No stored credentials yet.</div>
+                </div>
               </div>
             </div>
 
-            <div class="settings-card">
-              <div class="insp-heading" data-i18n="settings.authQuickPick">Quick select</div>
-              <div id="auth-quick-picks" class="auth-quick-picks">
-                <button type="button" class="quick-pill" data-provider="openai-codex" data-mode="oauth">openai-codex</button>
-                <button type="button" class="quick-pill" data-provider="google-gemini-cli" data-mode="oauth">gemini-cli</button>
-                <button type="button" class="quick-pill" data-provider="anthropic" data-mode="oauth">anthropic</button>
-                <button type="button" class="quick-pill" data-provider="deepseek" data-mode="key">deepseek</button>
-                <button type="button" class="quick-pill" data-provider="openrouter" data-mode="key">openrouter</button>
-                <button type="button" class="quick-pill" data-provider="openai" data-mode="key">openai</button>
-                <button type="button" class="quick-pill" data-provider="gemini" data-mode="key">gemini</button>
-                <button type="button" class="quick-pill" data-provider="xai" data-mode="key">xai</button>
-                <button type="button" class="quick-pill" data-provider="moonshot" data-mode="key">moonshot</button>
-              </div>
-              <div class="auth-mode-tabs">
-                <button id="auth-mode-oauth" type="button" class="seg-btn active" data-i18n="settings.authModeOauth">Browser OAuth</button>
-                <button id="auth-mode-key" type="button" class="seg-btn" data-i18n="settings.authModeKey">API Key</button>
-              </div>
-              <div class="auth-form-stack">
-                <div class="auth-row">
-                  <input id="auth-provider-input" class="side-input mono" type="text" list="auth-provider-suggestions" data-i18n-placeholder="settings.authProviderPh" placeholder="provider (e.g. openai, deepseek)" />
-                  <button id="auth-login-btn" type="button" class="send-btn" data-i18n="settings.authOauthBtn">Open login</button>
+            <div class="settings-group">
+              <div class="settings-group-label" data-i18n="settings.grpAddProvider">Connect a provider</div>
+              <div class="settings-card">
+                <div class="auth-mode-tabs">
+                  <button id="auth-mode-oauth" type="button" class="seg-btn active" data-i18n="settings.authModeOauth">Browser OAuth</button>
+                  <button id="auth-mode-key" type="button" class="seg-btn" data-i18n="settings.authModeKey">API Key</button>
                 </div>
-                <input id="auth-key-input" class="side-input mono" type="password" data-i18n-placeholder="settings.authKeyPh" placeholder="Paste API key" hidden />
-                <p id="auth-hint" class="auth-hint" data-i18n="settings.authOauthHint">Opens a terminal window to finish browser sign-in securely.</p>
+                <div id="auth-quick-picks" class="auth-quick-picks">
+                  <button type="button" class="quick-pill" data-provider="openai-codex" data-mode="oauth">openai-codex</button>
+                  <button type="button" class="quick-pill" data-provider="google-gemini-cli" data-mode="oauth">gemini-cli</button>
+                  <button type="button" class="quick-pill" data-provider="anthropic" data-mode="oauth">anthropic</button>
+                  <button type="button" class="quick-pill" data-provider="deepseek" data-mode="key" hidden>deepseek</button>
+                  <button type="button" class="quick-pill" data-provider="openrouter" data-mode="key" hidden>openrouter</button>
+                  <button type="button" class="quick-pill" data-provider="openai" data-mode="key" hidden>openai</button>
+                  <button type="button" class="quick-pill" data-provider="gemini" data-mode="key" hidden>gemini</button>
+                  <button type="button" class="quick-pill" data-provider="xai" data-mode="key" hidden>xai</button>
+                  <button type="button" class="quick-pill" data-provider="moonshot" data-mode="key" hidden>moonshot</button>
+                </div>
+                <div class="auth-form-stack">
+                  <div class="auth-row">
+                    <input id="auth-provider-input" class="side-input mono" type="text" list="auth-provider-suggestions" data-i18n-placeholder="settings.authProviderPh" placeholder="provider (e.g. openai, deepseek)" />
+                    <button id="auth-login-btn" type="button" class="send-btn" data-i18n="settings.authOauthBtn">Open login</button>
+                  </div>
+                  <input id="auth-key-input" class="side-input mono" type="password" data-i18n-placeholder="settings.authKeyPh" placeholder="Paste API key" hidden />
+                  <p id="auth-hint" class="auth-hint" data-i18n="settings.authOauthHint">Opens a terminal window to finish browser sign-in securely.</p>
+                </div>
+                <datalist id="auth-provider-suggestions">
+                  <option value="openai-codex"></option>
+                  <option value="google-gemini-cli"></option>
+                  <option value="anthropic"></option>
+                  <option value="openai"></option>
+                  <option value="deepseek"></option>
+                  <option value="openrouter"></option>
+                  <option value="gemini"></option>
+                  <option value="xai"></option>
+                  <option value="groq"></option>
+                  <option value="moonshot"></option>
+                  <option value="zai"></option>
+                </datalist>
               </div>
-              <datalist id="auth-provider-suggestions">
-                <option value="openai-codex"></option>
-                <option value="google-gemini-cli"></option>
-                <option value="anthropic"></option>
-                <option value="openai"></option>
-                <option value="deepseek"></option>
-                <option value="openrouter"></option>
-                <option value="gemini"></option>
-                <option value="xai"></option>
-                <option value="groq"></option>
-                <option value="moonshot"></option>
-                <option value="zai"></option>
-              </datalist>
             </div>
           </section>
 
           <!-- Runtime -->
           <section class="settings-pane" data-spane="runtime" hidden>
-            <div class="settings-card">
-              <div class="settings-item mono">
-                <span class="settings-item-title" data-i18n="settings.piCli">pi CLI</span>
-                <span id="set-pi-status" class="settings-val">—</span>
+            <div class="pane-head-row">
+              <div class="pane-head">
+                <h3 class="pane-title" data-i18n="settings.tabRuntime">Runtime</h3>
+                <p class="pane-desc" data-i18n="settings.headRuntime">Inspect the local pi CLI toolchain and active workspace.</p>
               </div>
-              <div class="settings-item mono">
-                <span class="settings-item-title" data-i18n="settings.npmCli">npm</span>
-                <span id="set-npm-status" class="settings-val">—</span>
-              </div>
-              <div class="settings-cwd-row">
-                <input id="set-cwd-input" class="side-input mono" type="text" data-i18n-placeholder="cwd.placeholder" placeholder="/path/to/project" />
-                <button id="set-cwd-apply" type="button" class="ghost-btn" data-i18n="settings.applyCwd">Apply</button>
-              </div>
-              <div class="runtime-foot-actions">
+              <div class="pane-head-acts">
                 <button id="set-open-setup" type="button" class="ghost-btn" data-i18n="settings.openSetup" hidden>Install guide</button>
-                <button id="set-recheck-btn" type="button" class="ghost-btn" data-i18n="settings.recheck">Recheck</button>
+                <button id="set-recheck-btn" type="button" class="ghost-btn pane-head-act" data-i18n="settings.recheck">Recheck</button>
+              </div>
+            </div>
+            <div class="settings-group">
+              <div class="settings-group-label" data-i18n="settings.grpDeps">Dependencies</div>
+              <div class="settings-card">
+                <div class="settings-item mono">
+                  <span class="settings-item-title" data-i18n="settings.piCli">pi CLI</span>
+                  <span id="set-pi-status" class="settings-val">—</span>
+                </div>
+                <div class="settings-item mono">
+                  <span class="settings-item-title" data-i18n="settings.npmCli">npm</span>
+                  <span id="set-npm-status" class="settings-val">—</span>
+                </div>
+              </div>
+            </div>
+            <div class="settings-group">
+              <div class="settings-group-label" data-i18n="settings.grpWorkspace">Workspace</div>
+              <div class="settings-card">
+                <div class="settings-item-desc" data-i18n="settings.descCwd">Working directory used when spawning pi --mode rpc.</div>
+                <div class="settings-cwd-row">
+                  <input id="set-cwd-input" class="side-input mono" type="text" data-i18n-placeholder="cwd.placeholder" placeholder="/path/to/project" />
+                  <button id="set-cwd-apply" type="button" class="send-btn" data-i18n="settings.applyCwd">Apply</button>
+                </div>
               </div>
             </div>
           </section>
