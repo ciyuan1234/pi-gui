@@ -208,6 +208,35 @@ async fn auth_logout(
 }
 
 #[tauri::command]
+async fn auth_check(provider: String) -> Result<Value, String> {
+    let provider = provider.trim().to_string();
+    if !is_valid_provider(&provider) {
+        return Err("Invalid provider name".to_string());
+    }
+    let pi_bin = PiRpcState::resolve_pi_bin();
+    tauri::async_runtime::spawn_blocking(move || {
+        // NEVER pass --credentials so secrets never leave the CLI process.
+        let out = Command::new(&pi_bin)
+            .args(["auth", "check", "--provider", &provider, "--json"])
+            .env("PATH", PiRpcState::enhanced_path())
+            .output()
+            .map_err(|e| format!("Failed to run pi auth check: {e}"))?;
+        let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if let Ok(parsed) = serde_json::from_str::<Value>(&text) {
+            return Ok(parsed);
+        }
+        let code_status = match out.status.code() {
+            Some(0) => "ready",
+            Some(2) => "invalid",
+            _ => "not_ready",
+        };
+        Ok(serde_json::json!({ "provider": provider, "status": code_status }))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn install_pi(app: AppHandle, state: State<'_, PiRpcState>) -> Result<String, String> {
     let npm_bin = PiRpcState::check_env()
         .npm_bin
@@ -336,6 +365,7 @@ fn main() {
             auth_list_logged_in,
             auth_login,
             auth_logout,
+            auth_check,
             list_sessions,
             delete_session,
             rpc_send,

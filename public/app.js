@@ -36,6 +36,8 @@ const els = {
   setOpenSetup: $("set-open-setup"),
   setRecheckBtn: $("set-recheck-btn"),
   authLoggedList: $("auth-logged-list"),
+  authReloadBtn: $("auth-reload-btn"),
+  authQuickPicks: $("auth-quick-picks"),
   authSec: $("settings-auth-sec"),
   authModeOauth: $("auth-mode-oauth"),
   authModeKey: $("auth-mode-key"),
@@ -66,8 +68,11 @@ const els = {
   restartBtn: $("restart-btn"),
   extStatus: $("ext-status"),
   statsCtx: $("stats-ctx"),
+  statsSpeed: $("stats-speed"),
   statsTokens: $("stats-tokens"),
   statsCost: $("stats-cost"),
+  inspTtft: $("insp-ttft"),
+  inspTps: $("insp-tps"),
   sessionsSearch: $("sessions-search"),
   sessionsList: $("sessions-list"),
   // Inspector
@@ -129,6 +134,13 @@ const state = {
   activeAssistant: null,
   toolBlocks: new Map(),
   noticeTimer: null,
+  // Real-time TTFT & tok/s telemetry
+  runStartedAt: 0,
+  firstTokenAt: 0,
+  streamChars: 0,
+  streamOutTokens: 0,
+  lastTtftMs: null,
+  lastTps: null,
 };
 
 const t = createT(() => state.locale);
@@ -189,6 +201,12 @@ const transport = {
       return tauriApi.core.invoke("auth_logout", { provider });
     }
     throw new Error("Auth logout is only available in desktop app");
+  },
+  async authCheck(provider) {
+    if (isTauri) {
+      return tauriApi.core.invoke("auth_check", { provider });
+    }
+    return { provider, status: "not_ready" };
   },
   async listSessions() {
     if (isTauri) {
@@ -1119,14 +1137,58 @@ async function loadConversation() {
   }
 }
 
+function renderSpeedMetrics() {
+  const ttftStr = state.lastTtftMs != null
+    ? (state.lastTtftMs >= 1000 ? `${(state.lastTtftMs / 1000).toFixed(2)}s` : `${Math.round(state.lastTtftMs)}ms`)
+    : "—";
+  const tpsStr = state.lastTps != null && Number.isFinite(state.lastTps)
+    ? `${state.lastTps.toFixed(1)} tok/s`
+    : "—";
+
+  if (els.inspTtft) els.inspTtft.textContent = ttftStr;
+  if (els.inspTps) els.inspTps.textContent = tpsStr;
+
+  if (els.statsSpeed) {
+    const parts = [];
+    if (state.lastTtftMs != null) parts.push(`TTFT ${ttftStr}`);
+    if (state.lastTps != null && Number.isFinite(state.lastTps)) parts.push(tpsStr);
+    els.statsSpeed.hidden = !parts.length;
+    els.statsSpeed.textContent = parts.length ? `${parts.join(" · ")} ·` : "";
+  }
+}
+
+function recordStreamDelta(deltaText, usage) {
+  const now = performance.now();
+  if (!state.runStartedAt) state.runStartedAt = now;
+  if (!state.firstTokenAt) {
+    state.firstTokenAt = now;
+    state.lastTtftMs = Math.max(0, now - state.runStartedAt);
+  }
+  state.streamChars += (deltaText || "").length;
+  if (usage && typeof usage.output === "number" && usage.output > 0) {
+    state.streamOutTokens = usage.output;
+  }
+  const genMs = Math.max(100, now - state.firstTokenAt);
+  const effectiveTokens = state.streamOutTokens > 0
+    ? state.streamOutTokens
+    : Math.max(1, state.streamChars / 3.5);
+  state.lastTps = effectiveTokens / (genMs / 1000);
+  renderSpeedMetrics();
+}
+
 function handlePiEvent(ev) {
   switch (ev.type) {
     case "agent_start":
+      state.runStartedAt = performance.now();
+      state.firstTokenAt = 0;
+      state.streamChars = 0;
+      state.streamOutTokens = 0;
       setRunning(true, "status.running");
       break;
     case "agent_settled":
       state.activeAssistant = null;
       setRunning(false, ev.aborted ? "status.aborted" : "status.idle");
+      renderSpeedMetrics();
       refreshStats();
       refreshSessions();
       refreshTree();
@@ -1141,6 +1203,7 @@ function handlePiEvent(ev) {
       const u = ev.assistantMessageEvent;
       if (!u) break;
       if (u.type === "text_delta") {
+        recordStreamDelta(u.delta, ev.usage);
         const b = getOrCreateAssistantBlock(u.contentIndex, "text");
         b.text += u.delta || "";
         b.bodyEl.innerHTML = renderMarkdown(b.text);
@@ -1151,6 +1214,7 @@ function handlePiEvent(ev) {
         b.bodyEl.innerHTML = renderMarkdown(b.text);
         scrollToBottom();
       } else if (u.type === "thinking_delta") {
+        recordStreamDelta(u.delta, ev.usage);
         const b = getOrCreateAssistantBlock(u.contentIndex, "thinking");
         b.text += u.delta || "";
         b.bodyEl.textContent = b.text;
@@ -1165,6 +1229,13 @@ function handlePiEvent(ev) {
     }
     case "message_end":
       if (ev.message?.role === "assistant") {
+        const outTok = ev.message.usage?.output;
+        if (typeof outTok === "number" && outTok > 0 && state.firstTokenAt) {
+          const genMs = Math.max(100, performance.now() - state.firstTokenAt);
+          state.streamOutTokens = outTok;
+          state.lastTps = outTok / (genMs / 1000);
+          renderSpeedMetrics();
+        }
         if (ev.message.errorMessage) addSimpleMessage("error", ev.message.errorMessage);
         state.activeAssistant = null;
       }
@@ -2282,6 +2353,43 @@ els.authModeKey?.addEventListener("click", () => {
   els.authKeyInput?.focus();
 });
 
+// Settings center tab switcher
+function setSettingsTab(tab) {
+  document.querySelectorAll(".settings-nav-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.stab === tab);
+  });
+  document.querySelectorAll(".settings-pane").forEach((pane) => {
+    pane.hidden = pane.dataset.spane !== tab;
+  });
+}
+
+document.querySelectorAll(".settings-nav-btn").forEach((btn) => {
+  btn.addEventListener("click", () => setSettingsTab(btn.dataset.stab));
+});
+
+// Quick provider pills auto-switch OAuth vs API Key mode
+els.authQuickPicks?.querySelectorAll(".quick-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    const p = pill.dataset.provider || "";
+    const mode = pill.dataset.mode || "key";
+    els.authQuickPicks.querySelectorAll(".quick-pill").forEach((el) => el.classList.toggle("active", el === pill));
+    els.authProviderInput.value = p;
+    applyAuthMode(mode);
+    if (mode === "key") els.authKeyInput?.focus();
+    else els.authLoginBtn?.focus();
+  });
+});
+
+els.authReloadBtn?.addEventListener("click", async () => {
+  try {
+    await restartPi();
+    await Promise.all([refreshAuthList(), refreshState()]);
+    showNotice(t("cmd.reloaded"), "info", 3500);
+  } catch (err) {
+    showNotice(err.message, "error");
+  }
+});
+
 async function refreshAuthList() {
   if (!els.authLoggedList) return;
   try {
@@ -2292,10 +2400,43 @@ async function refreshAuthList() {
       return;
     }
     for (const p of list) {
-      const chip = document.createElement("span");
-      chip.className = "auth-chip";
+      const row = document.createElement("div");
+      row.className = "auth-account-row";
+
+      const left = document.createElement("div");
+      left.className = "auth-account-left";
       const name = document.createElement("span");
       name.textContent = p;
+      const badge = document.createElement("span");
+      badge.className = "auth-status-badge";
+      badge.textContent = "—";
+      badge.hidden = true;
+      left.append(name, badge);
+
+      const actions = document.createElement("div");
+      actions.className = "auth-account-actions";
+
+      const checkBtn = document.createElement("button");
+      checkBtn.type = "button";
+      checkBtn.className = "mini-btn";
+      checkBtn.textContent = t("settings.authCheck");
+      checkBtn.onclick = async () => {
+        checkBtn.disabled = true;
+        try {
+          const res = await transport.authCheck(p);
+          const st = res?.status || "not_ready";
+          badge.hidden = false;
+          badge.className = `auth-status-badge ${st === "ready" ? "ready" : st === "invalid" ? "invalid" : ""}`;
+          badge.textContent = st === "ready" ? t("settings.authReady") : st === "invalid" ? t("settings.authInvalid") : t("settings.authNotReady");
+        } catch {
+          badge.hidden = false;
+          badge.className = "auth-status-badge invalid";
+          badge.textContent = t("settings.authInvalid");
+        } finally {
+          checkBtn.disabled = false;
+        }
+      };
+
       const out = document.createElement("button");
       out.type = "button";
       out.className = "auth-chip-out";
@@ -2326,23 +2467,21 @@ async function refreshAuthList() {
           showNotice(err.message, "error");
         }
       };
-      chip.append(name, out);
-      els.authLoggedList.appendChild(chip);
+
+      actions.append(checkBtn, out);
+      row.append(left, actions);
+      els.authLoggedList.appendChild(row);
     }
   } catch { /* ignore */ }
 }
 
 async function openSettingsModal(opts = {}) {
   els.settingsModal.hidden = false;
+  setSettingsTab(opts.focusAuth ? "auth" : "appearance");
   syncSettingsUi();
   applyAuthMode(authMode);
-  if (opts.focusAuth && els.authSec) {
-    setTimeout(() => {
-      els.authSec.scrollIntoView({ behavior: "smooth", block: "center" });
-      els.authSec.classList.add("highlight");
-      els.authProviderInput?.focus();
-      setTimeout(() => els.authSec?.classList.remove("highlight"), 1400);
-    }, 40);
+  if (opts.focusAuth) {
+    setTimeout(() => els.authProviderInput?.focus(), 40);
   }
   try {
     const [env, st] = await Promise.all([

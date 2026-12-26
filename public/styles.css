@@ -1691,39 +1691,114 @@ details.block[open] summary::before { transform: rotate(90deg); }
   gap: 8px;
 }
 
-.settings-modal {
-  width: min(520px, 92vw);
+.stats-speed {
+  color: var(--accent);
+  margin-right: 4px;
 }
 
-.settings-body {
+/* Codex/Linear-style 2-column Settings Center */
+.settings-shell {
+  width: min(680px, 94vw);
+  height: min(500px, 84vh);
   display: flex;
   flex-direction: column;
-  gap: 16px;
 }
 
-.settings-sec {
+.settings-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+}
+
+.settings-nav {
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border-subtle);
+  padding: 10px 8px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--border-subtle);
+  gap: 3px;
 }
 
-.settings-sec:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-.settings-row {
+.settings-nav-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+
+.settings-nav-btn:hover {
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.settings-nav-btn.active {
+  background: var(--surface-2);
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.settings-content {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-pane {
+  display: flex;
+  flex-direction: column;
   gap: 12px;
 }
 
-.settings-label {
+.settings-card {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.settings-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.settings-item-copy {
+  min-width: 0;
+}
+
+.settings-item-title {
   font-size: 13px;
-  color: var(--fg-muted);
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.settings-item-desc {
+  font-size: 11.5px;
+  color: var(--fg-dim);
+  margin-top: 1px;
 }
 
 .settings-val {
@@ -1735,11 +1810,51 @@ details.block[open] summary::before { transform: rotate(90deg); }
   white-space: nowrap;
 }
 
-.settings-check {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--accent);
+/* macOS-style toggle switch */
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 20px;
+  flex: none;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  inset: 0;
   cursor: pointer;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.toggle-slider::before {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  left: 2px;
+  top: 2px;
+  border-radius: 50%;
+  background: var(--fg-muted);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.toggle-switch input:checked + .toggle-slider::before {
+  transform: translateX(14px);
+  background: var(--bg);
 }
 
 .settings-cwd-row {
@@ -1752,23 +1867,96 @@ details.block[open] summary::before { transform: rotate(90deg); }
   flex: 1;
 }
 
-.auth-logged-list {
+.runtime-foot-actions {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.auth-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.auth-accounts {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
 }
 
-.auth-chip {
-  display: inline-flex;
+.auth-account-row {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 8px;
-  border-radius: 5px;
-  background: var(--surface);
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--bg);
   border: 1px solid var(--border-subtle);
   font-family: var(--mono);
+  font-size: 12px;
+}
+
+.auth-account-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.auth-status-badge {
+  font-family: var(--sans);
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  color: var(--fg-dim);
+}
+
+.auth-status-badge.ready {
+  color: var(--ok);
+  border-color: rgba(111, 178, 134, 0.35);
+}
+
+.auth-status-badge.invalid {
+  color: var(--err);
+  border-color: rgba(209, 105, 105, 0.35);
+}
+
+.auth-account-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-quick-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.quick-pill {
+  appearance: none;
+  background: var(--bg);
+  color: var(--fg-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-family: var(--mono);
   font-size: 11px;
+  cursor: pointer;
+}
+
+.quick-pill:hover {
   color: var(--fg);
+  border-color: var(--border);
+}
+
+.quick-pill.active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(200, 178, 142, 0.1);
 }
 
 .auth-chip-out {
@@ -1777,24 +1965,24 @@ details.block[open] summary::before { transform: rotate(90deg); }
   background: transparent;
   color: var(--fg-dim);
   font-family: var(--sans);
-  font-size: 10.5px;
-  padding: 0;
+  font-size: 11px;
+  padding: 2px 4px;
   cursor: pointer;
 }
 
-.auth-chip-out:hover {
+.auth-chip-out:hover,
+.auth-chip-out.armed {
   color: var(--err);
 }
 
 .auth-chip-out.armed {
-  color: var(--err);
   font-weight: 600;
 }
 
 .auth-mode-tabs {
   display: inline-flex;
   align-self: flex-start;
-  background: var(--surface);
+  background: var(--bg);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   padding: 2px;
@@ -1823,12 +2011,6 @@ details.block[open] summary::before { transform: rotate(90deg); }
   font-size: 11.5px;
   line-height: 1.45;
   color: var(--fg-dim);
-}
-
-#settings-auth-sec.highlight {
-  outline: 1px solid var(--accent);
-  outline-offset: 6px;
-  border-radius: 6px;
 }
 
 .setup-desc {
