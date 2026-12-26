@@ -285,12 +285,16 @@
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
               <span data-i18n="settings.tabAuth">Providers & Auth</span>
             </button>
+            <button type="button" class="settings-nav-btn" data-stab="plugins">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
+              <span data-i18n="settings.tabPlugins">Plugins</span>
+            </button>
             <button type="button" class="settings-nav-btn" data-stab="runtime">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
               <span data-i18n="settings.tabRuntime">Runtime</span>
             </button>
           </div>
-          <div class="settings-nav-ver mono">pi-gui v0.1.0</div>
+          <div class="settings-nav-ver mono">pi-gui 2026.12.26</div>
         </nav>
 
         <div class="settings-content">
@@ -453,6 +457,39 @@
                   <option value="zai-coding-cn"></option>
                   <option value="opencode-go"></option>
                 </datalist>
+              </div>
+            </div>
+          </section>
+
+          <!-- Plugins & Provider Gateways -->
+          <section class="settings-pane" data-spane="plugins" hidden>
+            <div class="pane-head-row">
+              <div class="pane-head">
+                <h3 class="pane-title" data-i18n="settings.tabPlugins">Plugins</h3>
+                <p class="pane-desc" data-i18n="settings.headPlugins">Manage local Pi extensions and OpenAI-compatible provider gateways.</p>
+              </div>
+              <button id="plugins-refresh-btn" type="button" class="ghost-btn pane-head-act" data-i18n="settings.gwProbe">Probe</button>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-label" data-i18n="settings.grpGateways">Provider gateways (plugin sources)</div>
+              <div class="settings-card">
+                <div id="gw-list" class="auth-accounts"></div>
+                <div class="gw-add-row">
+                  <input id="gw-name-input" class="side-input mono gw-name" type="text" data-i18n-placeholder="settings.gwNamePh" placeholder="name (e.g. ollama)" />
+                  <input id="gw-url-input" class="side-input mono" type="text" data-i18n-placeholder="settings.gwUrlPh" placeholder="http://127.0.0.1:11434/v1" />
+                  <button id="gw-add-btn" type="button" class="send-btn" data-i18n="settings.gwAdd">Add</button>
+                </div>
+                <p class="auth-hint" data-i18n="settings.gwHint">pi-gui stays neutral and bundles zero third-party adapters.</p>
+              </div>
+            </div>
+
+            <div class="settings-group">
+              <div class="settings-group-label" data-i18n="settings.grpExtensions">Installed Pi extensions</div>
+              <div class="settings-card">
+                <div id="ext-list" class="auth-accounts">
+                  <div class="insp-empty" data-i18n="settings.noExtensions">No extensions found in ~/.pi/agent/extensions.</div>
+                </div>
               </div>
             </div>
           </section>

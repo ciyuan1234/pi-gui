@@ -237,6 +237,109 @@ async fn auth_check(provider: String) -> Result<Value, String> {
 }
 
 #[tauri::command]
+fn list_pi_extensions() -> Vec<Value> {
+    let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
+    let agent_dir = std::env::var("PI_CODING_AGENT_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(&home).join(".pi").join("agent"));
+    let ext_dir = agent_dir.join("extensions");
+    let Ok(entries) = std::fs::read_dir(&ext_dir) else {
+        return vec![];
+    };
+    let mut items = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let Some(name) = path.file_name().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        if !name.ends_with(".ts") && !name.ends_with(".js") && !name.ends_with(".mjs") {
+            continue;
+        }
+        let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
+        items.push(serde_json::json!({
+            "name": name,
+            "path": path.to_string_lossy(),
+            "size": size,
+            "enabled": !name.ends_with(".disabled"),
+        }));
+    }
+    items.sort_by(|a, b| {
+        a.get("name")
+            .and_then(Value::as_str)
+            .cmp(&b.get("name").and_then(Value::as_str))
+    });
+    items
+}
+
+#[tauri::command]
+async fn probe_openai_gateway(base_url: String) -> Result<Value, String> {
+    let trimmed = base_url.trim().trim_end_matches('/').to_string();
+    if !trimmed.starts_with("http://127.0.0.1:")
+        && !trimmed.starts_with("http://localhost:")
+        && !trimmed.starts_with("https://")
+        && !trimmed.starts_with("http://")
+    {
+        return Err("Invalid gateway URL".to_string());
+    }
+    let models_url = if trimmed.ends_with("/v1") {
+        format!("{trimmed}/models")
+    } else {
+        format!("{trimmed}/v1/models")
+    };
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let out = Command::new("curl")
+            .args(["-sS", "--max-time", "3", &models_url])
+            .output()
+            .map_err(|e| format!("Failed to probe gateway: {e}"))?;
+        if !out.status.success() {
+            return Ok(serde_json::json!({
+                "ok": false,
+                "url": models_url,
+                "error": "offline",
+                "count": 0,
+                "groups": {}
+            }));
+        }
+        let body = String::from_utf8_lossy(&out.stdout);
+        let Ok(parsed) = serde_json::from_str::<Value>(&body) else {
+            return Ok(serde_json::json!({
+                "ok": false,
+                "url": models_url,
+                "error": "invalid_json",
+                "count": 0,
+                "groups": {}
+            }));
+        };
+        let arr = parsed
+            .get("data")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let mut groups: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+        for m in &arr {
+            let owner = m
+                .get("owned_by")
+                .and_then(Value::as_str)
+                .unwrap_or("default")
+                .to_string();
+            *groups.entry(owner).or_insert(0) += 1;
+        }
+        Ok(serde_json::json!({
+            "ok": true,
+            "url": models_url,
+            "count": arr.len(),
+            "groups": groups
+        }))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn install_pi(app: AppHandle, state: State<'_, PiRpcState>) -> Result<String, String> {
     let npm_bin = PiRpcState::check_env()
         .npm_bin
@@ -366,6 +469,8 @@ fn main() {
             auth_login,
             auth_logout,
             auth_check,
+            list_pi_extensions,
+            probe_openai_gateway,
             list_sessions,
             delete_session,
             rpc_send,

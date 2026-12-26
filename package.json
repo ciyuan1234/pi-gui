@@ -1,6 +1,6 @@
 {
   "name": "pi-gui",
-  "version": "0.1.0",
+  "version": "2026.12.26",
   "description": "A minimal, restrained local web GUI for Pi coding agent built directly on pi --mode rpc with zero runtime dependencies.",
   "type": "module",
   "bin": {

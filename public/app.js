@@ -45,6 +45,12 @@ const els = {
   authProviderInput: $("auth-provider-input"),
   authKeyInput: $("auth-key-input"),
   authLoginBtn: $("auth-login-btn"),
+  pluginsRefreshBtn: $("plugins-refresh-btn"),
+  gwList: $("gw-list"),
+  gwNameInput: $("gw-name-input"),
+  gwUrlInput: $("gw-url-input"),
+  gwAddBtn: $("gw-add-btn"),
+  extList: $("ext-list"),
   transcript: $("transcript"),
   messages: $("messages"),
   emptyState: $("empty-state"),
@@ -207,6 +213,19 @@ const transport = {
       return tauriApi.core.invoke("auth_check", { provider });
     }
     return { provider, status: "not_ready" };
+  },
+  async listExtensions() {
+    if (isTauri) {
+      const list = await tauriApi.core.invoke("list_pi_extensions");
+      return Array.isArray(list) ? list : [];
+    }
+    return [];
+  },
+  async probeGateway(baseUrl) {
+    if (isTauri) {
+      return tauriApi.core.invoke("probe_openai_gateway", { baseUrl });
+    }
+    return { ok: false, count: 0, groups: {} };
   },
   async listSessions() {
     if (isTauri) {
@@ -2564,6 +2583,119 @@ async function refreshAuthList() {
   } catch { /* ignore */ }
 }
 
+// Plugins & OpenAI-compatible provider gateways (neutral, decoupled)
+const DEFAULT_GATEWAYS = [
+  { id: "magpie", name: "magpie", url: "http://127.0.0.1:3425/v1" },
+];
+
+function loadGateways() {
+  try {
+    const raw = localStorage.getItem("pi-gui-gateways");
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) return arr;
+    }
+  } catch { /* ignore */ }
+  return DEFAULT_GATEWAYS;
+}
+
+function saveGateways(list) {
+  localStorage.setItem("pi-gui-gateways", JSON.stringify(list));
+}
+
+async function refreshPluginsPanel() {
+  if (!els.gwList || !els.extList) return;
+  const gateways = loadGateways();
+  els.gwList.innerHTML = "";
+
+  for (const gw of gateways) {
+    const row = document.createElement("div");
+    row.className = "auth-account-row";
+    const col = document.createElement("div");
+    col.className = "gw-item-col";
+    const top = document.createElement("div");
+    top.className = "auth-account-left";
+    const nm = document.createElement("span");
+    nm.textContent = gw.name;
+    const badge = document.createElement("span");
+    badge.className = "auth-status-badge";
+    badge.textContent = "…";
+    top.append(nm, badge);
+    const sub = document.createElement("div");
+    sub.className = "gw-groups";
+    sub.textContent = gw.url;
+    col.append(top, sub);
+
+    const actions = document.createElement("div");
+    actions.className = "auth-account-actions";
+    const rm = document.createElement("button");
+    rm.type = "button";
+    rm.className = "auth-chip-out";
+    rm.textContent = t("settings.gwRemove");
+    rm.onclick = () => {
+      const next = loadGateways().filter((item) => item.id !== gw.id);
+      saveGateways(next);
+      refreshPluginsPanel();
+    };
+    actions.appendChild(rm);
+    row.append(col, actions);
+    els.gwList.appendChild(row);
+
+    transport.probeGateway(gw.url).then((res) => {
+      if (res?.ok) {
+        badge.className = "auth-status-badge ready";
+        badge.textContent = t("settings.gwOnline", { n: res.count || 0 });
+        const grpSummary = Object.entries(res.groups || {})
+          .map(([k, v]) => `${k}:${v}`)
+          .join(" · ");
+        sub.textContent = grpSummary ? `${gw.url} · ${grpSummary}` : gw.url;
+      } else {
+        badge.className = "auth-status-badge";
+        badge.textContent = t("settings.gwOffline");
+      }
+    }).catch(() => {
+      badge.className = "auth-status-badge";
+      badge.textContent = t("settings.gwOffline");
+    });
+  }
+
+  try {
+    const exts = await transport.listExtensions();
+    els.extList.innerHTML = "";
+    if (!exts.length) {
+      els.extList.innerHTML = `<div class="insp-empty">${escapeHtml(t("settings.noExtensions"))}</div>`;
+      return;
+    }
+    for (const ext of exts) {
+      const row = document.createElement("div");
+      row.className = "auth-account-row";
+      const left = document.createElement("div");
+      left.className = "auth-account-left";
+      const nm = document.createElement("span");
+      nm.textContent = ext.name;
+      const badge = document.createElement("span");
+      badge.className = "auth-status-badge ready";
+      badge.textContent = `${Math.max(1, Math.round((ext.size || 0) / 1024))} KB`;
+      left.append(nm, badge);
+      row.appendChild(left);
+      els.extList.appendChild(row);
+    }
+  } catch { /* ignore */ }
+}
+
+els.pluginsRefreshBtn?.addEventListener("click", refreshPluginsPanel);
+els.gwAddBtn?.addEventListener("click", () => {
+  const name = (els.gwNameInput.value || "").trim();
+  const url = (els.gwUrlInput.value || "").trim();
+  if (!name || !url) return;
+  const list = loadGateways();
+  list.push({ id: `${name}-${Date.now()}`, name, url });
+  saveGateways(list);
+  els.gwNameInput.value = "";
+  els.gwUrlInput.value = "";
+  refreshPluginsPanel();
+});
+
 async function openSettingsModal(opts = {}) {
   els.settingsModal.hidden = false;
   setSettingsTab(opts.focusAuth ? "auth" : "appearance");
@@ -2577,6 +2709,7 @@ async function openSettingsModal(opts = {}) {
       transport.checkEnv(),
       rpc({ type: "get_state" }).catch(() => null),
       refreshAuthList(),
+      refreshPluginsPanel(),
     ]);
     syncSettingsUi(env);
     if (st && typeof st.autoCompactionEnabled === "boolean") {

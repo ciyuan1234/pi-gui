@@ -2130,6 +2130,34 @@ details.block[open] summary::before { transform: rotate(90deg); }
   color: var(--fg-dim);
 }
 
+.gw-add-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gw-add-row .gw-name {
+  flex: 0 0 110px;
+}
+
+.gw-add-row .side-input:not(.gw-name) {
+  flex: 1;
+  min-width: 0;
+}
+
+.gw-groups {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--fg-dim);
+  margin-top: 2px;
+}
+
+.gw-item-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .setup-desc {
   margin: 0 0 10px;
   font-size: 13px;
