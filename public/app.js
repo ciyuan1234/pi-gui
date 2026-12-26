@@ -1327,7 +1327,11 @@ function updateSlashMenu() {
     return;
   }
   const q = val.slice(1).toLowerCase();
-  const matches = getAllCommands().filter((c) => c.name?.toLowerCase().includes(q)).slice(0, 12);
+  const matches = getAllCommands().filter((c) => {
+    const name = (c.name || "").toLowerCase();
+    const desc = (c.description || "").toLowerCase();
+    return name.includes(q) || desc.includes(q);
+  }).slice(0, 14);
   state.slashFiltered = matches;
   state.slashActiveIdx = 0;
 
@@ -2010,8 +2014,25 @@ els.messages.addEventListener("click", (e) => {
 });
 
 els.composer.addEventListener("submit", submitPrompt);
+let imeComposing = false;
+let imeEndedAt = 0;
+
+els.promptInput.addEventListener("compositionstart", () => {
+  imeComposing = true;
+});
+els.promptInput.addEventListener("compositionend", () => {
+  imeComposing = false;
+  imeEndedAt = Date.now();
+});
+
+function isImeEnter(e) {
+  return Boolean(e.isComposing || imeComposing || e.keyCode === 229 || (Date.now() - imeEndedAt < 60));
+}
+
 els.promptInput.addEventListener("input", () => { autoResizePrompt(); updateSlashMenu(); syncComposerButtons(); });
 els.promptInput.addEventListener("keydown", (e) => {
+  if (isImeEnter(e)) return;
+
   if (!els.slashMenu.hidden && state.slashFiltered.length) {
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -2032,7 +2053,7 @@ els.promptInput.addEventListener("keydown", (e) => {
     }
     if (e.key === "Escape") { e.preventDefault(); els.slashMenu.hidden = true; return; }
   }
-  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+  if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
     submitPrompt();
   } else if (e.key === "Escape" && state.isStreaming) {
