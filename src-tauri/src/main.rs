@@ -237,6 +237,41 @@ async fn auth_check(provider: String) -> Result<Value, String> {
 }
 
 #[tauri::command]
+fn trigger_dictation() -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        // Trigger macOS native Dictation menu item (Edit -> Start Dictation...)
+        let script = r#"
+tell application "System Events"
+  tell process "pi-gui"
+    set frontmost to true
+    try
+      click menu item "Start Dictation…" of menu "Edit" of menu bar 1
+    on error
+      try
+        click menu item "开始听写…" of menu "编辑" of menu bar 1
+      on error
+        key code 63
+        delay 0.08
+        key code 63
+      end try
+    end try
+  end tell
+end tell
+"#;
+        Command::new("osascript")
+            .args(["-e", script])
+            .spawn()
+            .map_err(|e| format!("Failed to trigger dictation: {e}"))?;
+        return Ok(());
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Err("System dictation trigger is currently supported on macOS only.".to_string())
+    }
+}
+
+#[tauri::command]
 fn list_pi_extensions() -> Vec<Value> {
     let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
     let agent_dir = std::env::var("PI_CODING_AGENT_DIR")
@@ -471,6 +506,7 @@ fn main() {
             auth_check,
             list_pi_extensions,
             probe_openai_gateway,
+            trigger_dictation,
             list_sessions,
             delete_session,
             rpc_send,

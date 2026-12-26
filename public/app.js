@@ -2355,8 +2355,10 @@ els.composer.addEventListener("drop", (e) => {
 });
 els.attachBtn.addEventListener("click", () => els.fileInput.click());
 
-// Voice input (Web Speech API, appends transcript to editor without auto-sending)
+// Voice input: in Tauri macOS prefer native system dictation (reliable, offline-capable);
+// in standard browsers use Web Speech API. Never auto-sends.
 (function initVoiceInput() {
+  const isMacDesktop = isTauri && /Mac/i.test(navigator.userAgent || "");
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   let rec = null;
   let listening = false;
@@ -2367,7 +2369,21 @@ els.attachBtn.addEventListener("click", () => els.fileInput.click());
     els.voiceBtn?.classList.toggle("listening", on);
   };
 
+  const triggerNativeMacDictation = async () => {
+    els.promptInput?.focus();
+    try {
+      await tauriApi.core.invoke("trigger_dictation");
+      showNotice(t("composer.voiceDictation"), "info", 4000);
+    } catch {
+      showNotice(t("composer.voiceUnsupported"), "info", 5500);
+    }
+  };
+
   const toggleVoice = () => {
+    if (isMacDesktop) {
+      triggerNativeMacDictation();
+      return;
+    }
     if (!SpeechRec) {
       showNotice(t("composer.voiceUnsupported"), "info", 6000);
       els.promptInput?.focus();
@@ -2398,7 +2414,7 @@ els.attachBtn.addEventListener("click", () => els.fileInput.click());
     };
     rec.onerror = (event) => {
       setListening(false);
-      showNotice(t("composer.voiceError", { err: event.error || "unknown" }), "warning", 5000);
+      showNotice(t("composer.voiceError", { err: event.error || "unknown" }), "warning", 5500);
     };
     rec.onend = () => {
       setListening(false);
@@ -2411,7 +2427,7 @@ els.attachBtn.addEventListener("click", () => els.fileInput.click());
       rec.start();
     } catch (err) {
       setListening(false);
-      showNotice(t("composer.voiceError", { err: err.message }), "warning", 5000);
+      showNotice(t("composer.voiceError", { err: err.message }), "warning", 5500);
     }
   };
 
