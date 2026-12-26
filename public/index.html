@@ -310,29 +310,36 @@
           </div>
         </section>
 
-        <section class="settings-sec">
+        <section id="settings-auth-sec" class="settings-sec">
           <div class="insp-heading" data-i18n="settings.secAuth">Providers & Auth</div>
           <div id="auth-logged-list" class="auth-logged-list">
             <div class="insp-empty" data-i18n="settings.authNone">No stored credentials yet.</div>
           </div>
-          <div class="auth-form-grid">
-            <input id="auth-provider-input" class="side-input mono" type="text" list="auth-provider-suggestions" data-i18n-placeholder="settings.authProviderPh" placeholder="provider (e.g. openai, deepseek)" />
-            <datalist id="auth-provider-suggestions">
-              <option value="anthropic"></option>
-              <option value="openai"></option>
-              <option value="openai-codex"></option>
-              <option value="google-gemini-cli"></option>
-              <option value="deepseek"></option>
-              <option value="openrouter"></option>
-              <option value="gemini"></option>
-              <option value="xai"></option>
-              <option value="groq"></option>
-              <option value="moonshot"></option>
-              <option value="zai"></option>
-            </datalist>
-            <input id="auth-key-input" class="side-input mono" type="password" data-i18n-placeholder="settings.authKeyPh" placeholder="API key (leave blank for browser OAuth)" />
-            <button id="auth-login-btn" type="button" class="send-btn" data-i18n="settings.authLogin">Sign in</button>
+          <div class="auth-mode-tabs">
+            <button id="auth-mode-oauth" type="button" class="seg-btn active" data-i18n="settings.authModeOauth">Browser OAuth</button>
+            <button id="auth-mode-key" type="button" class="seg-btn" data-i18n="settings.authModeKey">API Key</button>
           </div>
+          <div class="auth-form-stack">
+            <div class="auth-row">
+              <input id="auth-provider-input" class="side-input mono" type="text" list="auth-provider-suggestions" data-i18n-placeholder="settings.authProviderPh" placeholder="provider (e.g. openai, deepseek)" />
+              <button id="auth-login-btn" type="button" class="send-btn" data-i18n="settings.authOauthBtn">Open login</button>
+            </div>
+            <input id="auth-key-input" class="side-input mono" type="password" data-i18n-placeholder="settings.authKeyPh" placeholder="Paste API key" hidden />
+            <p id="auth-hint" class="auth-hint" data-i18n="settings.authOauthHint">Opens a terminal window to finish browser sign-in securely.</p>
+          </div>
+          <datalist id="auth-provider-suggestions">
+            <option value="openai-codex"></option>
+            <option value="google-gemini-cli"></option>
+            <option value="anthropic"></option>
+            <option value="openai"></option>
+            <option value="deepseek"></option>
+            <option value="openrouter"></option>
+            <option value="gemini"></option>
+            <option value="xai"></option>
+            <option value="groq"></option>
+            <option value="moonshot"></option>
+            <option value="zai"></option>
+          </datalist>
         </section>
 
         <section class="settings-sec">

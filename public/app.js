@@ -36,6 +36,10 @@ const els = {
   setOpenSetup: $("set-open-setup"),
   setRecheckBtn: $("set-recheck-btn"),
   authLoggedList: $("auth-logged-list"),
+  authSec: $("settings-auth-sec"),
+  authModeOauth: $("auth-mode-oauth"),
+  authModeKey: $("auth-mode-key"),
+  authHint: $("auth-hint"),
   authProviderInput: $("auth-provider-input"),
   authKeyInput: $("auth-key-input"),
   authLoginBtn: $("auth-login-btn"),
@@ -1548,8 +1552,7 @@ async function handleBuiltinCommand(text) {
       }
       case "login": {
         if (!arg) {
-          await openSettingsModal();
-          els.authProviderInput?.focus();
+          await openSettingsModal({ focusAuth: true });
           return true;
         }
         const mode = await transport.authLogin(arg, null);
@@ -1562,7 +1565,7 @@ async function handleBuiltinCommand(text) {
       }
       case "logout": {
         if (!arg) {
-          await openSettingsModal();
+          await openSettingsModal({ focusAuth: true });
           return true;
         }
         await transport.authLogout(arg);
@@ -2207,6 +2210,27 @@ function syncSettingsUi(env) {
   }
 }
 
+let authMode = "oauth";
+
+function applyAuthMode(nextMode) {
+  authMode = nextMode === "key" ? "key" : "oauth";
+  els.authModeOauth?.classList.toggle("active", authMode === "oauth");
+  els.authModeKey?.classList.toggle("active", authMode === "key");
+  if (els.authKeyInput) els.authKeyInput.hidden = authMode !== "key";
+  if (els.authLoginBtn) {
+    els.authLoginBtn.textContent = authMode === "key" ? t("settings.authKeyBtn") : t("settings.authOauthBtn");
+  }
+  if (els.authHint) {
+    els.authHint.textContent = authMode === "key" ? t("settings.authKeyHint") : t("settings.authOauthHint");
+  }
+}
+
+els.authModeOauth?.addEventListener("click", () => applyAuthMode("oauth"));
+els.authModeKey?.addEventListener("click", () => {
+  applyAuthMode("key");
+  els.authKeyInput?.focus();
+});
+
 async function refreshAuthList() {
   if (!els.authLoggedList) return;
   try {
@@ -2225,7 +2249,23 @@ async function refreshAuthList() {
       out.type = "button";
       out.className = "auth-chip-out";
       out.textContent = t("settings.authLogout");
+      let armed = false;
+      let timer = null;
+      const disarm = () => {
+        armed = false;
+        clearTimeout(timer);
+        out.classList.remove("armed");
+        out.textContent = t("settings.authLogout");
+      };
       out.onclick = async () => {
+        if (!armed) {
+          armed = true;
+          out.classList.add("armed");
+          out.textContent = t("settings.authConfirmOut");
+          timer = setTimeout(disarm, 3500);
+          return;
+        }
+        disarm();
         try {
           await transport.authLogout(p);
           showNotice(t("settings.authLoggedOut", { p }), "info", 4500);
@@ -2241,9 +2281,18 @@ async function refreshAuthList() {
   } catch { /* ignore */ }
 }
 
-async function openSettingsModal() {
+async function openSettingsModal(opts = {}) {
   els.settingsModal.hidden = false;
   syncSettingsUi();
+  applyAuthMode(authMode);
+  if (opts.focusAuth && els.authSec) {
+    setTimeout(() => {
+      els.authSec.scrollIntoView({ behavior: "smooth", block: "center" });
+      els.authSec.classList.add("highlight");
+      els.authProviderInput?.focus();
+      setTimeout(() => els.authSec?.classList.remove("highlight"), 1400);
+    }, 40);
+  }
   try {
     const [env, st] = await Promise.all([
       transport.checkEnv(),
@@ -2265,8 +2314,15 @@ els.authLoginBtn?.addEventListener("click", async () => {
     els.authProviderInput.focus();
     return;
   }
+  if (authMode === "key" && !key) {
+    showNotice(t("settings.authNeedKey"), "warning");
+    els.authKeyInput.focus();
+    return;
+  }
+  els.authLoginBtn.disabled = true;
+  els.authLoginBtn.textContent = t("settings.authWorking");
   try {
-    const mode = await transport.authLogin(provider, key || null);
+    const mode = await transport.authLogin(provider, authMode === "key" ? key : null);
     els.authKeyInput.value = "";
     if (mode === "api_key_saved") {
       showNotice(t("settings.authSaved", { p: provider }), "info", 5000);
@@ -2276,6 +2332,9 @@ els.authLoginBtn?.addEventListener("click", async () => {
     }
   } catch (err) {
     showNotice(err.message, "error", 7000);
+  } finally {
+    els.authLoginBtn.disabled = false;
+    applyAuthMode(authMode);
   }
 });
 
