@@ -2360,12 +2360,13 @@ els.themeBtn.addEventListener("click", () => {
   syncThemeIcon();
 });
 
-// Platform-specific frameless / overlay titlebar setup
+// Platform-specific frameless / overlay titlebar + reliable window dragging
 (function initPlatformWindowChrome() {
   if (!isTauri) return;
   const ua = navigator.userAgent || "";
   const isMac = /Mac/i.test(ua);
   const isWin = /Win/i.test(ua);
+  const appWindow = tauriApi?.window?.getCurrentWindow?.();
   if (isMac) {
     document.documentElement.classList.add("platform-macos");
   }
@@ -2373,11 +2374,76 @@ els.themeBtn.addEventListener("click", () => {
     document.documentElement.classList.add("platform-windows");
     const winControls = $("win-controls");
     if (winControls) winControls.hidden = false;
-    const appWindow = tauriApi?.window?.getCurrentWindow?.();
     $("win-min-btn")?.addEventListener("click", () => appWindow?.minimize?.());
     $("win-max-btn")?.addEventListener("click", () => appWindow?.toggleMaximize?.());
     $("win-close-btn")?.addEventListener("click", () => appWindow?.close?.());
   }
+
+  // Fallback drag handler for any non-interactive topbar / header blank area
+  document.addEventListener("mousedown", (e) => {
+    if (e.button !== 0 || e.detail === 2) return;
+    const inDragArea = e.target.closest("[data-tauri-drag-region], .topbar, .sidebar-head, .mac-titlebar-spacer");
+    if (!inDragArea) return;
+    if (e.target.closest("button, input, select, textarea, a, [role='button']")) return;
+    appWindow?.startDragging?.();
+  });
+
+  // Double-click blank topbar to maximize/restore
+  document.addEventListener("dblclick", (e) => {
+    const inDragArea = e.target.closest(".topbar, .sidebar-head, .mac-titlebar-spacer");
+    if (!inDragArea) return;
+    if (e.target.closest("button, input, select, textarea, a")) return;
+    appWindow?.toggleMaximize?.();
+  });
+})();
+
+// Draggable left/right sidebar width splitters
+(function initColumnResizers() {
+  const root = document.documentElement;
+  const savedLeft = Number(localStorage.getItem("pi-gui-left-w") || 0);
+  const savedRight = Number(localStorage.getItem("pi-gui-right-w") || 0);
+  if (savedLeft >= 180 && savedLeft <= 420) root.style.setProperty("--left-w", `${savedLeft}px`);
+  if (savedRight >= 200 && savedRight <= 460) root.style.setProperty("--right-w", `${savedRight}px`);
+
+  const bindResizer = (handleId, side) => {
+    const handle = $(handleId);
+    if (!handle) return;
+    handle.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      const startX = e.clientX;
+      const startWidth = side === "left"
+        ? $("left-sidebar").getBoundingClientRect().width
+        : $("right-sidebar").getBoundingClientRect().width;
+      els.appGrid.classList.add("resizing");
+      handle.classList.add("active");
+
+      const onMove = (mv) => {
+        const dx = mv.clientX - startX;
+        if (side === "left") {
+          const next = Math.max(180, Math.min(420, Math.round(startWidth + dx)));
+          root.style.setProperty("--left-w", `${next}px`);
+          localStorage.setItem("pi-gui-left-w", String(next));
+        } else {
+          const next = Math.max(200, Math.min(460, Math.round(startWidth - dx)));
+          root.style.setProperty("--right-w", `${next}px`);
+          localStorage.setItem("pi-gui-right-w", String(next));
+        }
+      };
+
+      const onUp = () => {
+        els.appGrid.classList.remove("resizing");
+        handle.classList.remove("active");
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+      };
+
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+    });
+  };
+
+  bindResizer("resize-left", "left");
+  bindResizer("resize-right", "right");
 })();
 
 applySidebarState();
