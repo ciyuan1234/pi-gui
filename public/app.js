@@ -329,7 +329,26 @@ function renderMarkdown(raw) {
     if (inOl) { html.push("</ol>"); inOl = false; }
   };
 
-  for (const line of lines) {
+  const splitTableRow = (line) => {
+    let s = line.trim();
+    if (s.startsWith("|")) s = s.slice(1);
+    if (s.endsWith("|")) s = s.slice(0, -1);
+    return s.split("|").map((cell) => cell.trim());
+  };
+  const isTableSep = (line) => {
+    const trimmed = line.trim();
+    if (!trimmed.includes("|") && !trimmed.includes("-")) return false;
+    const cells = splitTableRow(trimmed);
+    return cells.length >= 1 && cells.every((c) => /^:?-{3,}:?$/.test(c));
+  };
+  const parseAlign = (cell) => {
+    if (cell.startsWith(":") && cell.endsWith(":")) return "center";
+    if (cell.endsWith(":")) return "right";
+    return "left";
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const fenceMatch = line.trim().match(/^\u0000FENCE(\d+)\u0000$/);
     if (fenceMatch) {
       flushPara(); closeLists();
@@ -337,6 +356,38 @@ function renderMarkdown(raw) {
       continue;
     }
     if (!line.trim()) { flushPara(); closeLists(); continue; }
+
+    // GFM table: header row + separator row (+ 0 or more body rows)
+    if (
+      line.includes("|") &&
+      i + 1 < lines.length &&
+      isTableSep(lines[i + 1])
+    ) {
+      flushPara(); closeLists();
+      const headers = splitTableRow(line);
+      const sepCells = splitTableRow(lines[i + 1]);
+      const aligns = headers.map((_, idx) => parseAlign(sepCells[idx] || "---"));
+      let tableHtml = `<div class="table-wrap"><table><thead><tr>`;
+      headers.forEach((h, idx) => {
+        tableHtml += `<th style="text-align:${aligns[idx]}">${formatInline(h)}</th>`;
+      });
+      tableHtml += `</tr></thead><tbody>`;
+      i += 2;
+      while (i < lines.length && lines[i].trim() && lines[i].includes("|")) {
+        const cols = splitTableRow(lines[i]);
+        tableHtml += `<tr>`;
+        headers.forEach((_, idx) => {
+          tableHtml += `<td style="text-align:${aligns[idx]}">${formatInline(cols[idx] || "")}</td>`;
+        });
+        tableHtml += `</tr>`;
+        i++;
+      }
+      i--; // loop will increment
+      tableHtml += `</tbody></table></div>`;
+      html.push(tableHtml);
+      continue;
+    }
+
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
     if (heading) {
       flushPara(); closeLists();
