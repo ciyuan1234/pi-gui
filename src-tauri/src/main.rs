@@ -8,7 +8,7 @@ use pi_rpc::{
 };
 use serde_json::Value;
 use std::collections::HashSet;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
@@ -60,6 +60,151 @@ fn get_meta(state: State<'_, PiRpcState>) -> MetaInfo {
 #[tauri::command]
 fn check_env() -> EnvStatus {
     PiRpcState::check_env()
+}
+
+fn is_valid_provider(provider: &str) -> bool {
+    !provider.is_empty()
+        && provider.len() <= 64
+        && provider
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
+#[tauri::command]
+fn auth_list_logged_in() -> Vec<String> {
+    let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
+    let agent_dir = std::env::var("PI_CODING_AGENT_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(&home).join(".pi").join("agent"));
+    let auth_path = agent_dir.join("auth.json");
+    let Ok(raw) = std::fs::read_to_string(auth_path) else {
+        return vec![];
+    };
+    let Ok(val) = serde_json::from_str::<Value>(&raw) else {
+        return vec![];
+    };
+    // Only return provider keys — NEVER expose secrets/tokens to the webview.
+    let mut keys: Vec<String> = val
+        .as_object()
+        .map(|obj| obj.keys().cloned().collect())
+        .unwrap_or_default();
+    keys.sort();
+    keys
+}
+
+#[tauri::command]
+async fn auth_login(
+    app: AppHandle,
+    state: State<'_, PiRpcState>,
+    provider: String,
+    api_key: Option<String>,
+) -> Result<String, String> {
+    let provider = provider.trim().to_string();
+    if !is_valid_provider(&provider) {
+        return Err("Invalid provider name".to_string());
+    }
+    let pi_bin = PiRpcState::resolve_pi_bin();
+
+    if let Some(key) = api_key.map(|k| k.trim().to_string()).filter(|k| !k.is_empty()) {
+        let bridge = state.inner().clone();
+        return tauri::async_runtime::spawn_blocking(move || {
+            let mut child = Command::new(&pi_bin)
+                .args(["auth", "login", &provider, "--api-key"])
+                .env("PATH", PiRpcState::enhanced_path())
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .map_err(|e| format!("Failed to run pi auth login: {e}"))?;
+
+            if let Some(mut stdin) = child.stdin.take() {
+                let _ = writeln!(stdin, "{key}");
+            }
+            let out = child.wait_with_output().map_err(|e| e.to_string())?;
+            if !out.status.success() {
+                let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                let msg = if err.is_empty() {
+                    String::from_utf8_lossy(&out.stdout).trim().to_string()
+                } else {
+                    err
+                };
+                return Err(if msg.is_empty() {
+                    format!("pi auth login failed (status {:?})", out.status.code())
+                } else {
+                    msg
+                });
+            }
+            let _ = bridge.start(app, None);
+            Ok("api_key_saved".to_string())
+        })
+        .await
+        .map_err(|e| e.to_string())?;
+    }
+
+    // OAuth interactive login: launch in system terminal so browser callback works cleanly.
+    #[cfg(target_os = "macos")]
+    {
+        let script = format!(
+            "tell application \"Terminal\" to do script \"{} auth login {}\"\ntell application \"Terminal\" to activate",
+            pi_bin.replace('"', "\\\""),
+            provider
+        );
+        Command::new("osascript")
+            .args(["-e", &script])
+            .spawn()
+            .map_err(|e| format!("Failed to open Terminal: {e}"))?;
+    }
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("cmd")
+            .args(["/c", "start", "", &pi_bin, "auth", "login", &provider])
+            .spawn()
+            .map_err(|e| format!("Failed to open terminal: {e}"))?;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let shell_cmd = format!("{pi_bin} auth login {provider}; read -p 'Press Enter to close...'");
+        Command::new("x-terminal-emulator")
+            .args(["-e", "sh", "-c", &shell_cmd])
+            .spawn()
+            .map_err(|e| format!("Failed to open terminal: {e}"))?;
+    }
+
+    Ok("terminal_opened".to_string())
+}
+
+#[tauri::command]
+async fn auth_logout(
+    app: AppHandle,
+    state: State<'_, PiRpcState>,
+    provider: String,
+) -> Result<(), String> {
+    let provider = provider.trim().to_string();
+    if !is_valid_provider(&provider) {
+        return Err("Invalid provider name".to_string());
+    }
+    let pi_bin = PiRpcState::resolve_pi_bin();
+    let bridge = state.inner().clone();
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let out = Command::new(&pi_bin)
+            .args(["auth", "logout", &provider])
+            .env("PATH", PiRpcState::enhanced_path())
+            .output()
+            .map_err(|e| format!("Failed to run pi auth logout: {e}"))?;
+        if !out.status.success() {
+            let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            return Err(if err.is_empty() {
+                format!("pi auth logout failed (status {:?})", out.status.code())
+            } else {
+                err
+            });
+        }
+        let _ = bridge.start(app, None);
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -188,6 +333,9 @@ fn main() {
             get_meta,
             check_env,
             install_pi,
+            auth_list_logged_in,
+            auth_login,
+            auth_logout,
             list_sessions,
             delete_session,
             rpc_send,

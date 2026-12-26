@@ -1534,6 +1534,50 @@ details.block[open] summary::before { transform: rotate(90deg); }
   flex: 1;
 }
 
+.auth-logged-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.auth-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--fg);
+}
+
+.auth-chip-out {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--fg-dim);
+  font-family: var(--sans);
+  font-size: 10.5px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.auth-chip-out:hover {
+  color: var(--err);
+}
+
+.auth-form-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+
+.auth-form-grid #auth-provider-input {
+  grid-column: 1 / -1;
+}
+
 .setup-desc {
   margin: 0 0 10px;
   font-size: 13px;

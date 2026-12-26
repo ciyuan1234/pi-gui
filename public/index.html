@@ -282,6 +282,31 @@
         </section>
 
         <section class="settings-sec">
+          <div class="insp-heading" data-i18n="settings.secAuth">Providers & Auth</div>
+          <div id="auth-logged-list" class="auth-logged-list">
+            <div class="insp-empty" data-i18n="settings.authNone">No stored credentials yet.</div>
+          </div>
+          <div class="auth-form-grid">
+            <input id="auth-provider-input" class="side-input mono" type="text" list="auth-provider-suggestions" data-i18n-placeholder="settings.authProviderPh" placeholder="provider (e.g. openai, deepseek)" />
+            <datalist id="auth-provider-suggestions">
+              <option value="anthropic"></option>
+              <option value="openai"></option>
+              <option value="openai-codex"></option>
+              <option value="google-gemini-cli"></option>
+              <option value="deepseek"></option>
+              <option value="openrouter"></option>
+              <option value="gemini"></option>
+              <option value="xai"></option>
+              <option value="groq"></option>
+              <option value="moonshot"></option>
+              <option value="zai"></option>
+            </datalist>
+            <input id="auth-key-input" class="side-input mono" type="password" data-i18n-placeholder="settings.authKeyPh" placeholder="API key (leave blank for browser OAuth)" />
+            <button id="auth-login-btn" type="button" class="send-btn" data-i18n="settings.authLogin">Sign in</button>
+          </div>
+        </section>
+
+        <section class="settings-sec">
           <div class="insp-heading" data-i18n="settings.secRuntime">Pi Runtime</div>
           <div class="settings-row mono">
             <span class="settings-label" data-i18n="settings.piCli">pi CLI</span>

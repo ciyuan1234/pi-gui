@@ -35,6 +35,10 @@ const els = {
   setCwdApply: $("set-cwd-apply"),
   setOpenSetup: $("set-open-setup"),
   setRecheckBtn: $("set-recheck-btn"),
+  authLoggedList: $("auth-logged-list"),
+  authProviderInput: $("auth-provider-input"),
+  authKeyInput: $("auth-key-input"),
+  authLoginBtn: $("auth-login-btn"),
   transcript: $("transcript"),
   messages: $("messages"),
   emptyState: $("empty-state"),
@@ -159,6 +163,28 @@ const transport = {
   async installPi() {
     if (isTauri) return tauriApi.core.invoke("install_pi");
     throw new Error("Auto install is only available in desktop app");
+  },
+  async listLoggedInProviders() {
+    if (isTauri) {
+      const list = await tauriApi.core.invoke("auth_list_logged_in");
+      return Array.isArray(list) ? list : [];
+    }
+    return [];
+  },
+  async authLogin(provider, apiKey) {
+    if (isTauri) {
+      return tauriApi.core.invoke("auth_login", {
+        provider,
+        apiKey: apiKey ? apiKey : null,
+      });
+    }
+    throw new Error("Auth login is only available in desktop app");
+  },
+  async authLogout(provider) {
+    if (isTauri) {
+      return tauriApi.core.invoke("auth_logout", { provider });
+    }
+    throw new Error("Auth logout is only available in desktop app");
   },
   async listSessions() {
     if (isTauri) {
@@ -738,8 +764,8 @@ function getAllCommands() {
     { name: "reload", description: t("cmd.reload"), source: "builtin" },
     { name: "hotkeys", description: t("cmd.hotkeys"), source: "builtin" },
     { name: "quit", description: t("cmd.quit"), source: "builtin" },
-    { name: "login", description: t("cmd.login"), source: "tui" },
-    { name: "logout", description: t("cmd.logout"), source: "tui" },
+    { name: "login", description: t("cmd.login"), source: "builtin" },
+    { name: "logout", description: t("cmd.logout"), source: "builtin" },
     { name: "scoped-models", description: t("cmd.scopedModels"), source: "tui" },
     { name: "import", description: t("cmd.import"), source: "tui" },
     { name: "share", description: t("cmd.share"), source: "tui" },
@@ -1502,8 +1528,30 @@ async function handleBuiltinCommand(text) {
         }
         return true;
       }
-      case "login":
-      case "logout":
+      case "login": {
+        if (!arg) {
+          await openSettingsModal();
+          els.authProviderInput?.focus();
+          return true;
+        }
+        const mode = await transport.authLogin(arg, null);
+        if (mode === "terminal_opened") {
+          showNotice(t("settings.authTerminal", { p: arg }), "info", 7000);
+        } else {
+          showNotice(t("settings.authSaved", { p: arg }), "info", 5000);
+        }
+        return true;
+      }
+      case "logout": {
+        if (!arg) {
+          await openSettingsModal();
+          return true;
+        }
+        await transport.authLogout(arg);
+        showNotice(t("settings.authLoggedOut", { p: arg }), "info", 5000);
+        await refreshState();
+        return true;
+      }
       case "scoped-models":
       case "import":
       case "share":
@@ -2124,6 +2172,40 @@ function syncSettingsUi(env) {
   }
 }
 
+async function refreshAuthList() {
+  if (!els.authLoggedList) return;
+  try {
+    const list = await transport.listLoggedInProviders();
+    els.authLoggedList.innerHTML = "";
+    if (!list.length) {
+      els.authLoggedList.innerHTML = `<div class="insp-empty">${escapeHtml(t("settings.authNone"))}</div>`;
+      return;
+    }
+    for (const p of list) {
+      const chip = document.createElement("span");
+      chip.className = "auth-chip";
+      const name = document.createElement("span");
+      name.textContent = p;
+      const out = document.createElement("button");
+      out.type = "button";
+      out.className = "auth-chip-out";
+      out.textContent = t("settings.authLogout");
+      out.onclick = async () => {
+        try {
+          await transport.authLogout(p);
+          showNotice(t("settings.authLoggedOut", { p }), "info", 4500);
+          await refreshAuthList();
+          await refreshState();
+        } catch (err) {
+          showNotice(err.message, "error");
+        }
+      };
+      chip.append(name, out);
+      els.authLoggedList.appendChild(chip);
+    }
+  } catch { /* ignore */ }
+}
+
 async function openSettingsModal() {
   els.settingsModal.hidden = false;
   syncSettingsUi();
@@ -2131,6 +2213,7 @@ async function openSettingsModal() {
     const [env, st] = await Promise.all([
       transport.checkEnv(),
       rpc({ type: "get_state" }).catch(() => null),
+      refreshAuthList(),
     ]);
     syncSettingsUi(env);
     if (st && typeof st.autoCompactionEnabled === "boolean") {
@@ -2138,6 +2221,28 @@ async function openSettingsModal() {
     }
   } catch { /* ignore */ }
 }
+
+els.authLoginBtn?.addEventListener("click", async () => {
+  const provider = (els.authProviderInput.value || "").trim();
+  const key = (els.authKeyInput.value || "").trim();
+  if (!provider) {
+    showNotice(t("settings.authNeedProvider"), "warning");
+    els.authProviderInput.focus();
+    return;
+  }
+  try {
+    const mode = await transport.authLogin(provider, key || null);
+    els.authKeyInput.value = "";
+    if (mode === "api_key_saved") {
+      showNotice(t("settings.authSaved", { p: provider }), "info", 5000);
+      await Promise.all([refreshAuthList(), refreshState()]);
+    } else {
+      showNotice(t("settings.authTerminal", { p: provider }), "info", 7000);
+    }
+  } catch (err) {
+    showNotice(err.message, "error", 7000);
+  }
+});
 
 els.settingsBtn?.addEventListener("click", openSettingsModal);
 els.settingsClose?.addEventListener("click", () => { els.settingsModal.hidden = true; });
