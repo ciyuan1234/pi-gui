@@ -3126,6 +3126,43 @@ els.themeBtn.addEventListener("click", () => {
   });
 })();
 
+// Image lightbox preview (click any message image or composer thumbnail)
+(function initImageLightbox() {
+  const backdrop = $("image-lightbox");
+  const imgEl = $("lightbox-img");
+  const closeBtn = $("lightbox-close");
+  if (!backdrop || !imgEl) return;
+
+  const open = (src, alt) => {
+    imgEl.src = src;
+    imgEl.alt = alt || "image";
+    backdrop.hidden = false;
+  };
+  const close = () => {
+    backdrop.hidden = true;
+    imgEl.src = "";
+  };
+
+  document.addEventListener("click", (e) => {
+    const target = e.target;
+    if (target instanceof HTMLImageElement && (target.closest(".msg-images") || target.closest(".att-chip"))) {
+      e.preventDefault();
+      e.stopPropagation();
+      open(target.src, target.alt);
+    }
+  });
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop) close();
+  });
+  closeBtn?.addEventListener("click", close);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !backdrop.hidden) {
+      e.preventDefault();
+      close();
+    }
+  });
+})();
+
 applySidebarState();
 applyI18n();
 syncComposerButtons();
