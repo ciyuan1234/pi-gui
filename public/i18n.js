@@ -80,7 +80,7 @@ export const MESSAGES = {
     "side.cwd": "Workspace",
 
     "empty.text": "Minimal local GUI over <code>pi --mode rpc</code>.",
-    "empty.hint": "Enter to send · Shift+Enter newline · / commands · Esc to abort",
+    "empty.hint": "⌘↵ / Ctrl↵ to send · Enter newline · / commands · Esc to abort",
 
     "msg.user": "user",
     "msg.assistant": "pi",
@@ -207,7 +207,7 @@ export const MESSAGES = {
     "cmd.modelSwitched": "Model switched to {name}",
     "cmd.thinkingSet": "Thinking level set to {level}",
     "cmd.sessionInfo": "Session {id} · {msgs} msgs · {tok} tok · ${cost}",
-    "cmd.hotkeysList": "Enter: Send · Shift+Enter: Newline · Esc: Abort · /: Commands · ⌘B: Sessions · ⌘⌥B: Toolbar",
+    "cmd.hotkeysList": "⌘↵/Ctrl↵: Send · Enter: Newline · Esc: Abort · /: Commands · ⌘B: Sessions · ⌘⌥B: Toolbar",
     "cmd.noForkable": "No user messages available to fork.",
     "cmd.reloaded": "Reloaded Pi runtime.",
     "cmd.forkPick": "Pick a message to fork from",
@@ -303,7 +303,7 @@ export const MESSAGES = {
     "side.cwd": "工作目录",
 
     "empty.text": "基于 <code>pi --mode rpc</code> 的极简本地 GUI。",
-    "empty.hint": "Enter 发送 · Shift+Enter 换行 · / 命令补全 · Esc 中止",
+    "empty.hint": "⌘↵ 发送 · Enter 换行 · / 命令补全 · Esc 中止",
 
     "msg.user": "我",
     "msg.assistant": "pi",
@@ -430,7 +430,7 @@ export const MESSAGES = {
     "cmd.modelSwitched": "已切换模型：{name}",
     "cmd.thinkingSet": "已设置思考深度：{level}",
     "cmd.sessionInfo": "会话 {id} · {msgs} 条消息 · {tok} tok · ${cost}",
-    "cmd.hotkeysList": "Enter 发送 · Shift+Enter 换行 · Esc 中止 · / 命令 · ⌘B 会话栏 · ⌘⌥B 工具栏",
+    "cmd.hotkeysList": "⌘↵ 发送 · Enter 换行 · Esc 中止 · / 命令 · ⌘B 会话栏 · ⌘⌥B 工具栏",
     "cmd.noForkable": "暂无可分叉的用户消息。",
     "cmd.reloaded": "已重载 Pi 运行环境。",
     "cmd.forkPick": "选择要分叉的历史消息",

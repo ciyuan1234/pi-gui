@@ -2053,7 +2053,7 @@ els.promptInput.addEventListener("keydown", (e) => {
     }
     if (e.key === "Escape") { e.preventDefault(); els.slashMenu.hidden = true; return; }
   }
-  if (e.key === "Enter" && !e.shiftKey) {
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
     e.preventDefault();
     submitPrompt();
   } else if (e.key === "Escape" && state.isStreaming) {
