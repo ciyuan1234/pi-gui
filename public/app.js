@@ -63,6 +63,7 @@ const els = {
   promptInput: $("prompt-input"),
   fileInput: $("file-input"),
   attachBtn: $("attach-btn"),
+  voiceBtn: $("voice-btn"),
   abortBtn: $("abort-btn"),
   sendBtn: $("send-btn"),
   scopeAllBtn: $("scope-all-btn"),
@@ -338,17 +339,59 @@ function formatInline(text) {
   return out;
 }
 
+function renderLatexFormula(tex, displayMode) {
+  const k = window.katex;
+  if (k && typeof k.renderToString === "function") {
+    try {
+      const rendered = k.renderToString(tex, {
+        displayMode: Boolean(displayMode),
+        throwOnError: false,
+        strict: false,
+      });
+      return displayMode ? `<div class="math-display">${rendered}</div>` : rendered;
+    } catch { /* fall back to escaped source */ }
+  }
+  const escaped = escapeHtml(tex);
+  return displayMode ? `<div class="math-display"><code>$$${escaped}$$</code></div>` : `<code>$${escaped}$</code>`;
+}
+
 function renderMarkdown(raw) {
   const src = String(raw || "").replace(/\r\n/g, "\n");
   if (!src.trim()) return "";
 
   const fences = [];
-  const withPlaceholders = src.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+  const mathBlocks = [];
+  const mathInlines = [];
+
+  // 1) Extract fenced code blocks first so LaTeX inside code is untouched
+  let work = src.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
     const clean = code.replace(/\n$/, "");
     const block = `<div class="code-wrap"><button type="button" class="mini-btn code-copy" data-copy-btn="1">${escapeHtml(t("msg.copy"))}</button><pre><code${lang ? ` class="lang-${escapeHtml(lang)}"` : ""}>${escapeHtml(clean)}</code></pre></div>`;
     const idx = fences.push(block) - 1;
     return `\n\u0000FENCE${idx}\u0000\n`;
   });
+
+  // 2) Extract display math: $$...$$ and \[...\]
+  work = work.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
+    const idx = mathBlocks.push(tex.trim()) - 1;
+    return `\n\u0000MATHB${idx}\u0000\n`;
+  });
+  work = work.replace(/\\\[([\s\S]+?)\\\]/g, (_, tex) => {
+    const idx = mathBlocks.push(tex.trim()) - 1;
+    return `\n\u0000MATHB${idx}\u0000\n`;
+  });
+
+  // 3) Extract inline math: \(...\) and $...$ (avoid currency like "$5 and $10")
+  work = work.replace(/\\\((.+?)\\\)/g, (_, tex) => {
+    const idx = mathInlines.push(tex.trim()) - 1;
+    return `\u0000MATHI${idx}\u0000`;
+  });
+  work = work.replace(/(^|[^\\$])\$([^\s$](?:[^$\n]*?[^\s$])?)\$(?!\d)/g, (_, lead, tex) => {
+    const idx = mathInlines.push(tex.trim()) - 1;
+    return `${lead}\u0000MATHI${idx}\u0000`;
+  });
+
+  const withPlaceholders = work;
 
   const lines = withPlaceholders.split("\n");
   const html = [];
@@ -390,6 +433,12 @@ function renderMarkdown(raw) {
     if (fenceMatch) {
       flushPara(); closeLists();
       html.push(fences[Number(fenceMatch[1])]);
+      continue;
+    }
+    const mathBMatch = line.trim().match(/^\u0000MATHB(\d+)\u0000$/);
+    if (mathBMatch) {
+      flushPara(); closeLists();
+      html.push(renderLatexFormula(mathBlocks[Number(mathBMatch[1])], true));
       continue;
     }
     if (!line.trim()) { flushPara(); closeLists(); continue; }
@@ -454,7 +503,9 @@ function renderMarkdown(raw) {
   }
   flushPara();
   closeLists();
-  return html.join("");
+  return html.join("").replace(/\u0000MATHI(\d+)\u0000/g, (_, idx) => {
+    return renderLatexFormula(mathInlines[Number(idx)], false);
+  });
 }
 
 function shortPath(p) {
@@ -2303,6 +2354,75 @@ els.composer.addEventListener("drop", (e) => {
   addImageFiles(Array.from(e.dataTransfer?.files || []));
 });
 els.attachBtn.addEventListener("click", () => els.fileInput.click());
+
+// Voice input (Web Speech API, appends transcript to editor without auto-sending)
+(function initVoiceInput() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null;
+  let listening = false;
+  let baseDraft = "";
+
+  const setListening = (on) => {
+    listening = on;
+    els.voiceBtn?.classList.toggle("listening", on);
+  };
+
+  const toggleVoice = () => {
+    if (!SpeechRec) {
+      showNotice(t("composer.voiceUnsupported"), "info", 6000);
+      els.promptInput?.focus();
+      return;
+    }
+    if (listening && rec) {
+      rec.stop();
+      return;
+    }
+    rec = new SpeechRec();
+    rec.lang = state.locale === "zh" ? "zh-CN" : "en-US";
+    rec.continuous = true;
+    rec.interimResults = true;
+    baseDraft = els.promptInput.value ? `${els.promptInput.value} ` : "";
+
+    rec.onstart = () => {
+      setListening(true);
+      showNotice(t("composer.voiceListening"), "info", 0);
+    };
+    rec.onresult = (event) => {
+      let transcript = "";
+      for (let i = 0; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+      els.promptInput.value = baseDraft + transcript;
+      autoResizePrompt();
+      syncComposerButtons();
+    };
+    rec.onerror = (event) => {
+      setListening(false);
+      showNotice(t("composer.voiceError", { err: event.error || "unknown" }), "warning", 5000);
+    };
+    rec.onend = () => {
+      setListening(false);
+      if (els.noticeBar.textContent === t("composer.voiceListening")) {
+        els.noticeBar.hidden = true;
+      }
+      els.promptInput?.focus();
+    };
+    try {
+      rec.start();
+    } catch (err) {
+      setListening(false);
+      showNotice(t("composer.voiceError", { err: err.message }), "warning", 5000);
+    }
+  };
+
+  els.voiceBtn?.addEventListener("click", toggleVoice);
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "v") {
+      e.preventDefault();
+      toggleVoice();
+    }
+  });
+})();
 els.fileInput.addEventListener("change", () => { addImageFiles(Array.from(els.fileInput.files || [])); els.fileInput.value = ""; });
 
 els.abortBtn.addEventListener("click", abortRun);

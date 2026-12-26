@@ -2152,6 +2152,35 @@ details.block[open] summary::before { transform: rotate(90deg); }
   margin-top: 2px;
 }
 
+.voice-btn.listening {
+  color: var(--err);
+  background: rgba(209, 105, 105, 0.14);
+  animation: voice-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes voice-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(209, 105, 105, 0.35); }
+  50% { box-shadow: 0 0 0 4px rgba(209, 105, 105, 0); }
+}
+
+.math-display {
+  margin: 10px 0;
+  padding: 6px 8px;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.md .katex {
+  font-size: 1.04em;
+  color: var(--fg);
+}
+
+.md .katex-error {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--err);
+}
+
 .gw-item-col {
   display: flex;
   flex-direction: column;

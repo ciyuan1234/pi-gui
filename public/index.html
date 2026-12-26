@@ -4,7 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>pi</title>
+  <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
   <link rel="stylesheet" href="/styles.css" />
+  <script defer src="/vendor/katex/katex.min.js"></script>
 </head>
 <body>
   <div id="app-grid" class="app-grid">
@@ -129,6 +131,9 @@
               <input id="file-input" type="file" accept="image/*" multiple hidden />
               <button id="attach-btn" type="button" class="ghost-btn svg-btn" data-i18n-title="composer.attachTitle" aria-label="Attach image">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              </button>
+              <button id="voice-btn" type="button" class="ghost-btn svg-btn voice-btn" data-i18n-title="composer.voiceTitle" aria-label="Voice input">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
               </button>
               <select id="model-select" class="composer-select" data-i18n-title="nav.modelTitle"></select>
               <select id="thinking-select" class="composer-select composer-select-sm" data-i18n-title="nav.thinkingTitle"></select>

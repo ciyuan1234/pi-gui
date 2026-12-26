@@ -155,6 +155,10 @@ export const MESSAGES = {
 
     "composer.placeholder": "Ask pi…  (/ for commands)",
     "composer.attachTitle": "Attach image",
+    "composer.voiceTitle": "Voice input (⌘⇧V)",
+    "composer.voiceListening": "Listening… click mic to stop",
+    "composer.voiceUnsupported": "Speech recognition is not available in this WebView. Use macOS Dictation (Fn×2) in the input box.",
+    "composer.voiceError": "Voice input error: {err}",
     "composer.removeImage": "Remove image",
     "composer.steer": "steer",
     "composer.steerTitle": "Deliver after current tool calls",
@@ -433,6 +437,10 @@ export const MESSAGES = {
 
     "composer.placeholder": "输入消息…  （/ 唤起命令）",
     "composer.attachTitle": "添加图片",
+    "composer.voiceTitle": "语音输入 (⌘⇧V)",
+    "composer.voiceListening": "正在聆听… 再点一次停止",
+    "composer.voiceUnsupported": "当前桌面 WebView 不支持内置语音识别，可直接在输入框按 macOS 系统听写键（Fn×2）使用。",
+    "composer.voiceError": "语音输入出错：{err}",
     "composer.removeImage": "移除图片",
     "composer.steer": "引导",
     "composer.steerTitle": "在当前工具调用完成后立即插入",
