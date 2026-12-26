@@ -49,6 +49,8 @@
 
       <div id="sessions-list" class="sessions-list"></div>
 
+      <div id="resize-left-cmds" class="row-resizer" aria-hidden="true"></div>
+
       <div id="left-cmds-fold" class="left-cmds-fold">
         <button id="left-cmds-toggle" type="button" class="left-cmds-summary" aria-expanded="true">
           <span class="left-cmds-title-row">
@@ -181,37 +183,54 @@
       </div>
 
       <div class="inspector-scroll">
-        <section class="insp-section">
-          <div class="insp-heading-row">
-            <span class="insp-heading" data-i18n="side.secTree">Branch Tree</span>
+        <section id="sec-tree" class="insp-section collapsible">
+          <button type="button" class="insp-heading-row insp-collapse-btn" data-collapse="tree" aria-expanded="true">
+            <span class="insp-heading-left">
+              <svg class="sec-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              <span class="insp-heading" data-i18n="side.secTree">Branch Tree</span>
+            </span>
             <span id="insp-tree-count" class="insp-count mono">0</span>
-          </div>
-          <div id="insp-tree-list" class="tree-list">
-            <div class="insp-empty" data-i18n="side.noTree">No branch entries yet.</div>
+          </button>
+          <div class="insp-body">
+            <div id="insp-tree-list" class="tree-list">
+              <div class="insp-empty" data-i18n="side.noTree">No branch entries yet.</div>
+            </div>
           </div>
         </section>
 
-        <section class="insp-section">
-          <div class="insp-heading-row">
-            <span class="insp-heading" data-i18n="side.secTools">Tool Activity</span>
+        <section id="sec-tools" class="insp-section collapsible">
+          <button type="button" class="insp-heading-row insp-collapse-btn" data-collapse="tools" aria-expanded="true">
+            <span class="insp-heading-left">
+              <svg class="sec-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              <span class="insp-heading" data-i18n="side.secTools">Tool Activity</span>
+            </span>
             <span id="insp-tool-count" class="insp-count mono">0</span>
-          </div>
-          <div id="insp-tools-list" class="insp-list">
-            <div class="insp-empty" data-i18n="side.noTools">No tool calls yet.</div>
+          </button>
+          <div class="insp-body">
+            <div id="insp-tools-list" class="insp-list">
+              <div class="insp-empty" data-i18n="side.noTools">No tool calls yet.</div>
+            </div>
           </div>
         </section>
 
-        <section class="insp-section">
-          <div class="insp-heading" data-i18n="side.secUsage">Context & Usage</div>
-          <div class="ctx-bar-wrap">
-            <div id="insp-ctx-bar" class="ctx-bar-fill" style="width: 0%"></div>
-          </div>
-          <div class="kv-grid mono">
-            <div class="kv-row"><span data-i18n="side.tokInput">Input</span><span id="insp-tok-in" class="kv-val">0</span></div>
-            <div class="kv-row"><span data-i18n="side.tokOutput">Output</span><span id="insp-tok-out" class="kv-val">0</span></div>
-            <div class="kv-row"><span data-i18n="side.tokCache">Cache read</span><span id="insp-tok-cache" class="kv-val">0</span></div>
-            <div class="kv-row"><span data-i18n="side.tokCost">Cost</span><span id="insp-tok-cost" class="kv-val">$0.000</span></div>
-            <div class="kv-row"><span data-i18n="side.sessionId">Session</span><span id="insp-session-id" class="kv-val">—</span></div>
+        <section id="sec-usage" class="insp-section collapsible">
+          <button type="button" class="insp-heading-row insp-collapse-btn" data-collapse="usage" aria-expanded="true">
+            <span class="insp-heading-left">
+              <svg class="sec-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              <span class="insp-heading" data-i18n="side.secUsage">Context & Usage</span>
+            </span>
+          </button>
+          <div class="insp-body">
+            <div class="ctx-bar-wrap">
+              <div id="insp-ctx-bar" class="ctx-bar-fill" style="width: 0%"></div>
+            </div>
+            <div class="kv-grid mono">
+              <div class="kv-row"><span data-i18n="side.tokInput">Input</span><span id="insp-tok-in" class="kv-val">0</span></div>
+              <div class="kv-row"><span data-i18n="side.tokOutput">Output</span><span id="insp-tok-out" class="kv-val">0</span></div>
+              <div class="kv-row"><span data-i18n="side.tokCache">Cache read</span><span id="insp-tok-cache" class="kv-val">0</span></div>
+              <div class="kv-row"><span data-i18n="side.tokCost">Cost</span><span id="insp-tok-cost" class="kv-val">$0.000</span></div>
+              <div class="kv-row"><span data-i18n="side.sessionId">Session</span><span id="insp-session-id" class="kv-val">—</span></div>
+            </div>
           </div>
         </section>
       </div>

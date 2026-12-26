@@ -2397,15 +2397,17 @@ els.themeBtn.addEventListener("click", () => {
   });
 })();
 
-// Draggable left/right sidebar width splitters
-(function initColumnResizers() {
+// Draggable left/right sidebar width splitters + left commands vertical splitter + right section collapses
+(function initLayoutControls() {
   const root = document.documentElement;
   const savedLeft = Number(localStorage.getItem("pi-gui-left-w") || 0);
   const savedRight = Number(localStorage.getItem("pi-gui-right-w") || 0);
-  if (savedLeft >= 180 && savedLeft <= 420) root.style.setProperty("--left-w", `${savedLeft}px`);
-  if (savedRight >= 200 && savedRight <= 460) root.style.setProperty("--right-w", `${savedRight}px`);
+  const savedCmdsH = Number(localStorage.getItem("pi-gui-cmds-h") || 0);
+  if (savedLeft >= 180 && savedLeft <= 460) root.style.setProperty("--left-w", `${savedLeft}px`);
+  if (savedRight >= 200 && savedRight <= 520) root.style.setProperty("--right-w", `${savedRight}px`);
+  if (savedCmdsH >= 90 && savedCmdsH <= 460) root.style.setProperty("--cmds-h", `${savedCmdsH}px`);
 
-  const bindResizer = (handleId, side) => {
+  const bindColResizer = (handleId, side) => {
     const handle = $(handleId);
     if (!handle) return;
     handle.addEventListener("mousedown", (e) => {
@@ -2414,24 +2416,24 @@ els.themeBtn.addEventListener("click", () => {
       const startWidth = side === "left"
         ? $("left-sidebar").getBoundingClientRect().width
         : $("right-sidebar").getBoundingClientRect().width;
-      els.appGrid.classList.add("resizing");
+      els.appGrid.classList.add("resizing", "resizing-col");
       handle.classList.add("active");
 
       const onMove = (mv) => {
         const dx = mv.clientX - startX;
         if (side === "left") {
-          const next = Math.max(180, Math.min(420, Math.round(startWidth + dx)));
+          const next = Math.max(180, Math.min(460, Math.round(startWidth + dx)));
           root.style.setProperty("--left-w", `${next}px`);
           localStorage.setItem("pi-gui-left-w", String(next));
         } else {
-          const next = Math.max(200, Math.min(460, Math.round(startWidth - dx)));
+          const next = Math.max(200, Math.min(520, Math.round(startWidth - dx)));
           root.style.setProperty("--right-w", `${next}px`);
           localStorage.setItem("pi-gui-right-w", String(next));
         }
       };
 
       const onUp = () => {
-        els.appGrid.classList.remove("resizing");
+        els.appGrid.classList.remove("resizing", "resizing-col");
         handle.classList.remove("active");
         window.removeEventListener("mousemove", onMove);
         window.removeEventListener("mouseup", onUp);
@@ -2442,8 +2444,60 @@ els.themeBtn.addEventListener("click", () => {
     });
   };
 
-  bindResizer("resize-left", "left");
-  bindResizer("resize-right", "right");
+  bindColResizer("resize-left", "left");
+  bindColResizer("resize-right", "right");
+
+  // Vertical resizer between sessions list and available commands
+  const rowHandle = $("resize-left-cmds");
+  const cmdsList = $("insp-cmds-list");
+  if (rowHandle && cmdsList) {
+    rowHandle.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      if (els.leftCmdsFold?.classList.contains("collapsed")) {
+        els.leftCmdsFold.classList.remove("collapsed");
+        els.leftCmdsToggle?.setAttribute("aria-expanded", "true");
+      }
+      const startY = e.clientY;
+      const startH = cmdsList.getBoundingClientRect().height;
+      els.appGrid.classList.add("resizing", "resizing-row");
+      rowHandle.classList.add("active");
+
+      const onMove = (mv) => {
+        const dy = startY - mv.clientY;
+        const maxH = Math.max(180, window.innerHeight - 260);
+        const next = Math.max(90, Math.min(maxH, Math.round(startH + dy)));
+        root.style.setProperty("--cmds-h", `${next}px`);
+        localStorage.setItem("pi-gui-cmds-h", String(next));
+      };
+
+      const onUp = () => {
+        els.appGrid.classList.remove("resizing", "resizing-row");
+        rowHandle.classList.remove("active");
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+      };
+
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+    });
+  }
+
+  // Collapsible right inspector sections with persistence
+  document.querySelectorAll(".insp-collapse-btn").forEach((btn) => {
+    const key = btn.dataset.collapse;
+    const sec = btn.closest(".insp-section");
+    if (!key || !sec) return;
+    const storeKey = `pi-gui-sec-${key}-collapsed`;
+    if (localStorage.getItem(storeKey) === "1") {
+      sec.classList.add("collapsed");
+      btn.setAttribute("aria-expanded", "false");
+    }
+    btn.addEventListener("click", () => {
+      const collapsed = sec.classList.toggle("collapsed");
+      btn.setAttribute("aria-expanded", String(!collapsed));
+      localStorage.setItem(storeKey, collapsed ? "1" : "0");
+    });
+  });
 })();
 
 applySidebarState();
