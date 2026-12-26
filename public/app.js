@@ -405,12 +405,25 @@ function hideEmptyState() {
   if (els.emptyState) els.emptyState.hidden = true;
 }
 
+function syncComposerButtons() {
+  const hasContent = Boolean(els.promptInput.value.trim() || state.attachments.length);
+  els.sendBtn.disabled = !hasContent;
+  if (state.isStreaming) {
+    els.abortBtn.hidden = false;
+    // Codex/ChatGPT-style: when no draft text while running, show Stop as the sole primary button
+    els.sendBtn.hidden = !hasContent;
+  } else {
+    els.abortBtn.hidden = true;
+    els.sendBtn.hidden = false;
+  }
+}
+
 function setRunning(running, stateKey) {
   state.isStreaming = running;
   state.runStateKey = stateKey || (running ? "status.running" : "status.idle");
-  els.abortBtn.hidden = !running;
   els.runStatus.textContent = t(state.runStateKey);
   els.connDot.className = `conn-dot ${running ? "busy" : "ok"}`;
+  syncComposerButtons();
 }
 
 function renderExtStatuses() {
@@ -1281,6 +1294,7 @@ function renderAttachments() {
     chip.append(img, rm);
     els.attachments.appendChild(chip);
   }
+  syncComposerButtons();
 }
 
 function addImageFiles(files) {
@@ -1996,7 +2010,7 @@ els.messages.addEventListener("click", (e) => {
 });
 
 els.composer.addEventListener("submit", submitPrompt);
-els.promptInput.addEventListener("input", () => { autoResizePrompt(); updateSlashMenu(); });
+els.promptInput.addEventListener("input", () => { autoResizePrompt(); updateSlashMenu(); syncComposerButtons(); });
 els.promptInput.addEventListener("keydown", (e) => {
   if (!els.slashMenu.hidden && state.slashFiltered.length) {
     if (e.key === "ArrowDown") {
@@ -2502,4 +2516,5 @@ els.themeBtn.addEventListener("click", () => {
 
 applySidebarState();
 applyI18n();
+syncComposerButtons();
 connectEvents();

@@ -134,8 +134,12 @@
               <select id="thinking-select" class="composer-select composer-select-sm" data-i18n-title="nav.thinkingTitle"></select>
             </div>
             <div class="composer-controls-right">
-              <button id="abort-btn" type="button" class="ghost-btn danger" data-i18n="composer.stop" hidden>Stop</button>
-              <button id="send-btn" type="submit" class="send-btn" data-i18n="composer.send">Send</button>
+              <button id="abort-btn" type="button" class="icon-action-btn stop-btn" data-i18n-title="composer.stop" aria-label="Stop" hidden>
+                <svg width="11" height="11" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1.5" fill="currentColor"/></svg>
+              </button>
+              <button id="send-btn" type="submit" class="icon-action-btn send-icon-btn" data-i18n-title="composer.send" aria-label="Send" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+              </button>
             </div>
           </div>
         </form>

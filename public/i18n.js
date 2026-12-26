@@ -98,7 +98,7 @@ export const MESSAGES = {
     "msg.forkTitle": "Fork session from this message",
     "msg.image": "image",
 
-    "composer.placeholder": "Ask pi… (paste or drop images, / for commands)",
+    "composer.placeholder": "Ask pi…  (/ for commands)",
     "composer.attachTitle": "Attach image",
     "composer.removeImage": "Remove image",
     "composer.steer": "steer",
@@ -321,7 +321,7 @@ export const MESSAGES = {
     "msg.forkTitle": "从此消息分叉新会话",
     "msg.image": "图片",
 
-    "composer.placeholder": "输入消息…（支持粘贴/拖拽图片，/ 唤起命令）",
+    "composer.placeholder": "输入消息…  （/ 唤起命令）",
     "composer.attachTitle": "添加图片",
     "composer.removeImage": "移除图片",
     "composer.steer": "引导",

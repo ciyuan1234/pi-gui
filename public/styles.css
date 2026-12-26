@@ -1314,8 +1314,8 @@ details.block[open] summary::before { transform: rotate(90deg); }
 /* Composer */
 .composer-wrap {
   flex: none;
-  padding: 8px 20px 10px;
-  border-top: 1px solid var(--border-subtle);
+  padding: 6px 20px 10px;
+  border-top: 0;
   background: var(--bg);
 }
 
@@ -1387,10 +1387,11 @@ details.block[open] summary::before { transform: rotate(90deg); }
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 10px 10px 8px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--surface);
+  transition: border-color 0.14s ease;
 }
 
 .composer:focus-within { border-color: var(--accent); }
@@ -1442,40 +1443,104 @@ details.block[open] summary::before { transform: rotate(90deg); }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
-.composer-controls-left,
+.composer-controls-left {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .composer-controls-right {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-width: 0;
+  flex: none;
 }
 
 .composer-select {
   appearance: none;
-  background: transparent;
+  background-color: transparent;
+  background-image: linear-gradient(45deg, transparent 50%, var(--fg-dim) 50%), linear-gradient(135deg, var(--fg-dim) 50%, transparent 50%);
+  background-position: calc(100% - 9px) 52%, calc(100% - 5px) 52%;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
   color: var(--fg-muted);
   border: 1px solid transparent;
-  border-radius: 5px;
-  padding: 3px 8px;
+  border-radius: 6px;
+  padding: 4px 18px 4px 8px;
   font-family: inherit;
   font-size: 12px;
   line-height: 1.25;
   cursor: pointer;
-  max-width: 210px;
+  min-width: 0;
+  max-width: 190px;
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .composer-select:hover {
   color: var(--fg);
-  background: var(--surface-2);
+  background-color: var(--surface-2);
   border-color: var(--border-subtle);
 }
 
 .composer-select-sm {
-  max-width: 110px;
+  flex: none;
+  max-width: 112px;
+}
+
+.icon-action-btn {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+  transition: opacity 0.12s ease, background 0.12s ease, transform 0.08s ease;
+}
+
+.icon-action-btn:active {
+  transform: scale(0.95);
+}
+
+.send-icon-btn {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.send-icon-btn:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.send-icon-btn:disabled {
+  background: var(--surface-2);
+  color: var(--fg-dim);
+  cursor: default;
+  opacity: 0.65;
+}
+
+.stop-btn {
+  background: var(--surface-2);
+  color: var(--fg);
+  border-color: var(--border);
+}
+
+.stop-btn:hover {
+  background: var(--err);
+  border-color: var(--err);
+  color: #fff;
 }
 
 .run-modes {
@@ -1513,12 +1578,15 @@ details.block[open] summary::before { transform: rotate(90deg); }
 .statusbar {
   max-width: 780px;
   margin: 6px auto 0;
+  padding: 0 4px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   font-size: 11px;
   color: var(--fg-dim);
+  white-space: nowrap;
+  overflow: hidden;
 }
 .status-left,
 .status-right {
@@ -1526,6 +1594,11 @@ details.block[open] summary::before { transform: rotate(90deg); }
   align-items: center;
   gap: 6px;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.status-right {
+  flex: none;
 }
 .inline-link-btn {
   appearance: none;
