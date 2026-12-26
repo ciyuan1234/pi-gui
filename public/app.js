@@ -897,18 +897,26 @@ function renderInspectorCommands() {
 }
 
 function ensureToolGroup(assistantEl) {
-  let group = assistantEl?.querySelector(":scope > details.tools-group:last-of-type");
-  if (!group || (assistantEl.lastElementChild && assistantEl.lastElementChild !== group && !assistantEl.lastElementChild.matches("details.block"))) {
+  // Always keep ONE shared tools-group per assistant turn (placed right after .msg-head)
+  let group = assistantEl?.querySelector(":scope > details.tools-group");
+  if (!group) {
     group = document.createElement("details");
     group.className = "tools-group";
-    group.open = false; // collapsed by default to keep transcript quiet
+    group.open = false;
     const summary = document.createElement("summary");
     summary.innerHTML = `<span class="block-label" data-tg-label="1"></span><span class="block-meta" data-tg-meta="1"></span><span class="block-badge" data-tg-badge="1"></span>`;
     const body = document.createElement("div");
     body.className = "tools-group-body";
     group.append(summary, body);
     group._items = [];
-    assistantEl.appendChild(group);
+    const head = assistantEl?.querySelector(":scope > .msg-head");
+    if (head && head.nextSibling) {
+      assistantEl.insertBefore(group, head.nextSibling);
+    } else if (head) {
+      assistantEl.appendChild(group);
+    } else {
+      assistantEl.appendChild(group);
+    }
   }
   return group;
 }
@@ -1038,6 +1046,7 @@ function renderStoredMessages(messages, forkMap = new Map()) {
 
   for (const msg of messages) {
     if (msg.role === "user") {
+      state.activeAssistant = null;
       const text = typeof msg.content === "string"
         ? msg.content
         : Array.isArray(msg.content)
@@ -1049,16 +1058,19 @@ function renderStoredMessages(messages, forkMap = new Map()) {
       const entryId = text ? forkMap.get(text) : undefined;
       if (text || images.length) addSimpleMessage("user", text, { images, entryId });
     } else if (msg.role === "assistant") {
-      state.activeAssistant = null;
+      // Keep consecutive assistant turns (separated only by toolResult) in ONE container
+      const container = ensureAssistantContainer();
+      const baseIdx = container.blocks.size;
       const parts = Array.isArray(msg.content) ? msg.content : [];
       parts.forEach((part, idx) => {
+        const key = baseIdx + idx;
         if (part.type === "thinking" && part.thinking) {
-          const b = getOrCreateAssistantBlock(idx, "thinking");
+          const b = getOrCreateAssistantBlock(key, "thinking");
           b.text = part.thinking;
           b.bodyEl.textContent = part.thinking;
           b.metaEl.textContent = t("msg.chars", { n: b.text.length });
         } else if (part.type === "text" && part.text) {
-          const b = getOrCreateAssistantBlock(idx, "text");
+          const b = getOrCreateAssistantBlock(key, "text");
           b.text = part.text;
           b.bodyEl.innerHTML = renderMarkdown(part.text);
         } else if (part.type === "toolCall") {
@@ -1066,11 +1078,11 @@ function renderStoredMessages(messages, forkMap = new Map()) {
         }
       });
       if (msg.errorMessage) addSimpleMessage("error", msg.errorMessage);
-      state.activeAssistant = null;
     } else if (msg.role === "toolResult") {
       renderToolEnd(msg.toolCallId, msg, Boolean(msg.isError), msg.durationMs);
     }
   }
+  state.activeAssistant = null;
   scrollToBottom(true);
 }
 
@@ -1263,33 +1275,35 @@ function handlePiEvent(ev) {
       refreshTree();
       break;
     case "message_start":
-      if (ev.message?.role === "assistant") {
-        state.activeAssistant = null;
+      // Keep the same assistant container across multi-step tool turns until agent_settled
+      if (ev.message?.role === "assistant" && !state.activeAssistant) {
         ensureAssistantContainer();
       }
       break;
     case "message_update": {
       const u = ev.assistantMessageEvent;
       if (!u) break;
+      const turnOffset = state.activeAssistant ? (state.activeAssistant._turnOffset || 0) : 0;
+      const blockKey = `${turnOffset}:${u.contentIndex}`;
       if (u.type === "text_delta") {
         recordStreamDelta(u.delta, ev.usage);
-        const b = getOrCreateAssistantBlock(u.contentIndex, "text");
+        const b = getOrCreateAssistantBlock(blockKey, "text");
         b.text += u.delta || "";
         b.bodyEl.innerHTML = renderMarkdown(b.text);
         scrollToBottom();
       } else if (u.type === "text_end") {
-        const b = getOrCreateAssistantBlock(u.contentIndex, "text");
+        const b = getOrCreateAssistantBlock(blockKey, "text");
         b.text = u.content ?? b.text;
         b.bodyEl.innerHTML = renderMarkdown(b.text);
         scrollToBottom();
       } else if (u.type === "thinking_delta") {
         recordStreamDelta(u.delta, ev.usage);
-        const b = getOrCreateAssistantBlock(u.contentIndex, "thinking");
+        const b = getOrCreateAssistantBlock(blockKey, "thinking");
         b.text += u.delta || "";
         b.bodyEl.textContent = b.text;
         b.metaEl.textContent = t("msg.chars", { n: b.text.length });
       } else if (u.type === "thinking_end") {
-        const b = getOrCreateAssistantBlock(u.contentIndex, "thinking");
+        const b = getOrCreateAssistantBlock(blockKey, "thinking");
         b.text = u.content ?? b.text;
         b.bodyEl.textContent = b.text;
         b.metaEl.textContent = t("msg.chars", { n: b.text.length });
@@ -1306,7 +1320,9 @@ function handlePiEvent(ev) {
           renderSpeedMetrics();
         }
         if (ev.message.errorMessage) addSimpleMessage("error", ev.message.errorMessage);
-        state.activeAssistant = null;
+        if (state.activeAssistant) {
+          state.activeAssistant._turnOffset = (state.activeAssistant._turnOffset || 0) + 1;
+        }
       }
       break;
     case "tool_execution_start":
