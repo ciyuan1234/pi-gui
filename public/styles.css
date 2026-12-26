@@ -1274,6 +1274,57 @@ html.platform-macos .app-grid.left-collapsed .topbar {
   background: rgba(255, 255, 255, 0.02);
 }
 
+/* Grouped collapsible tool-call process */
+details.tools-group {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+  margin: 2px 0;
+}
+
+details.tools-group > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 6px 10px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+}
+
+details.tools-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.tools-group > summary::before {
+  content: "▸";
+  font-size: 10px;
+  color: var(--fg-dim);
+  transition: transform 0.12s ease;
+}
+
+details.tools-group[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+details.tools-group > summary:hover {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+.tools-group-body {
+  border-top: 1px solid var(--border-subtle);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: var(--bg);
+}
+
 /* Folded blocks */
 details.block {
   border: 1px solid var(--border-subtle);

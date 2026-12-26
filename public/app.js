@@ -612,7 +612,7 @@ function ensureAssistantContainer() {
   wrap.appendChild(head);
   els.messages.appendChild(wrap);
 
-  const container = { el: wrap, blocks: new Map(), copyBtn };
+  const container = { el: wrap, blocks: new Map(), copyBtn, toolGroup: null };
   copyBtn.onclick = () => {
     const full = Array.from(container.blocks.values())
       .filter((b) => b.type === "text")
@@ -824,6 +824,8 @@ function renderInspectorTools() {
     btn.onclick = () => {
       const target = state.toolBlocks.get(item.id)?.el;
       if (target) {
+        const parentGroup = target.closest("details.tools-group");
+        if (parentGroup) parentGroup.open = true;
         target.open = true;
         target.scrollIntoView({ behavior: "smooth", block: "center" });
       }
@@ -894,6 +896,60 @@ function renderInspectorCommands() {
   }
 }
 
+function ensureToolGroup(assistantEl) {
+  let group = assistantEl?.querySelector(":scope > details.tools-group:last-of-type");
+  if (!group || (assistantEl.lastElementChild && assistantEl.lastElementChild !== group && !assistantEl.lastElementChild.matches("details.block"))) {
+    group = document.createElement("details");
+    group.className = "tools-group";
+    group.open = false; // collapsed by default to keep transcript quiet
+    const summary = document.createElement("summary");
+    summary.innerHTML = `<span class="block-label" data-tg-label="1"></span><span class="block-meta" data-tg-meta="1"></span><span class="block-badge" data-tg-badge="1"></span>`;
+    const body = document.createElement("div");
+    body.className = "tools-group-body";
+    group.append(summary, body);
+    group._items = [];
+    assistantEl.appendChild(group);
+  }
+  return group;
+}
+
+function updateToolGroupSummary(group) {
+  if (!group || !group._items) return;
+  const items = group._items;
+  const total = items.length;
+  const running = items.filter((i) => i.status === "running").length;
+  const errors = items.filter((i) => i.status === "error").length;
+  const totalMs = items.reduce((acc, i) => acc + (typeof i.durationMs === "number" ? i.durationMs : 0), 0);
+  const labelEl = group.querySelector("[data-tg-label]");
+  const metaEl = group.querySelector("[data-tg-meta]");
+  const badgeEl = group.querySelector("[data-tg-badge]");
+
+  if (labelEl) {
+    labelEl.textContent = running > 0
+      ? t("msg.toolsGroupRunning", { n: total })
+      : total === 1
+        ? t("msg.toolsGroupOne")
+        : t("msg.toolsGroup", { n: total });
+  }
+  if (metaEl) {
+    const names = [...new Set(items.map((i) => i.name))].slice(0, 4).join(", ");
+    metaEl.textContent = names;
+  }
+  if (badgeEl) {
+    const dur = totalMs > 0 ? (totalMs >= 1000 ? `${(totalMs / 1000).toFixed(1)}s` : `${totalMs}ms`) : "";
+    if (running > 0) {
+      badgeEl.className = "block-badge running";
+      badgeEl.textContent = t("msg.running");
+    } else if (errors > 0) {
+      badgeEl.className = "block-badge err";
+      badgeEl.textContent = [t("msg.toolsGroupErr", { err: errors }), dur].filter(Boolean).join(" · ");
+    } else {
+      badgeEl.className = "block-badge ok";
+      badgeEl.textContent = [t("msg.done"), dur].filter(Boolean).join(" · ");
+    }
+  }
+}
+
 function renderToolStart(toolCallId, toolName, args) {
   hideEmptyState();
   const details = document.createElement("details");
@@ -918,9 +974,16 @@ function renderToolStart(toolCallId, toolName, args) {
   body.textContent = argsPreview;
 
   details.append(summary, body);
-  const target = state.activeAssistant ? state.activeAssistant.el : els.messages;
-  target.appendChild(details);
-  state.toolBlocks.set(toolCallId, { el: details, badgeEl: badge, bodyEl: body, metaEl: meta, argsPreview });
+  const assistantEl = state.activeAssistant ? state.activeAssistant.el : els.messages;
+  const group = ensureToolGroup(assistantEl);
+  const groupBody = group.querySelector(".tools-group-body");
+  groupBody.appendChild(details);
+
+  const itemMeta = { id: toolCallId, name: toolName, status: "running", durationMs: undefined };
+  group._items.push(itemMeta);
+  updateToolGroupSummary(group);
+
+  state.toolBlocks.set(toolCallId, { el: details, badgeEl: badge, bodyEl: body, metaEl: meta, argsPreview, group, itemMeta });
 
   if (!state.toolHistory.some((h) => h.id === toolCallId)) {
     state.toolHistory.push({ id: toolCallId, name: toolName, summary: metaText, status: "running", durationMs: undefined });
@@ -945,6 +1008,12 @@ function renderToolEnd(toolCallId, result, isError, durationMs) {
   entry.badgeEl.dataset.dur = dur;
   entry.badgeEl.textContent = [isError ? t("msg.err") : t("msg.done"), dur].filter(Boolean).join(" · ");
   entry.bodyEl.textContent = `${entry.argsPreview}${extractResultText(result)}`;
+
+  if (entry.itemMeta) {
+    entry.itemMeta.status = status;
+    entry.itemMeta.durationMs = durationMs;
+    updateToolGroupSummary(entry.group);
+  }
 
   const h = state.toolHistory.find((item) => item.id === toolCallId);
   if (h) {
